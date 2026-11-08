@@ -1,8 +1,8 @@
 # holdbackcalc
 
-**Prompt-payment and holdback deadlines for Alberta, Manitoba and Ontario construction work — verified rules only.** Give it an anchor date (invoice received, payment received, lien trigger event, contract anniversary); it gives back a dated schedule you can drop into a calendar or CI reminder.
+**Prompt-payment and holdback deadlines for Alberta, British Columbia, Manitoba, Ontario and Saskatchewan construction work — verified rules only.** Give it an anchor date (invoice received, payment received, lien trigger event, contract anniversary); it gives back a dated schedule you can drop into a calendar or CI reminder.
 
-> **Not legal advice.** An administrative date calculator. Every constant was verified against official sources in October 2026 — and everything we could *not* verify is deliberately **not encoded**: run `holdbackcalc what-we-dont-encode` to see the holes.
+> **Not legal advice.** An administrative date calculator. Every constant was verified against official sources (October 2026; Saskatchewan, BC, holiday and holdback-amount rules November 2026) — and everything we could *not* verify is deliberately **not encoded**: run `holdbackcalc what-we-dont-encode` to see the holes.
 
 ## Install
 

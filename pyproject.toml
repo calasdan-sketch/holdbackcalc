@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "holdbackcalc"
 version = "0.2.0"
-description = "Prompt-payment and holdback deadline assistant for Alberta, Manitoba and Ontario construction work (verified rules only)"
+description = "Prompt-payment and holdback deadline assistant for Alberta, BC, Manitoba, Ontario and Saskatchewan construction work (verified rules only)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
