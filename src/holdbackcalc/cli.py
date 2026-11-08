@@ -19,8 +19,14 @@ from .calc import (
     on_holdback_release,
     on_invoice_deficiency,
     on_lien,
+    sk_invoice,
+    sk_sub_payment,
 )
-from .rules import SOURCES, UNVERIFIED
+from .rules import SK_PROMPT_PAYMENT_START, SOURCES, UNVERIFIED
+
+SK_APPLIES = (f"Saskatchewan prompt payment applies to contracts entered into on or after "
+              f"{SK_PROMPT_PAYMENT_START} (Builders' Lien Act s. 105.1(3)) and their subcontracts.")
+APPLIES = {"sk-invoice": SK_APPLIES, "sk-sub-payment": SK_APPLIES}
 
 
 def _date(text: str) -> dt.date:
@@ -35,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(
         prog="holdbackcalc",
-        description="Prompt-payment/holdback deadlines for AB, MB & ON construction work "
+        description="Prompt-payment/holdback deadlines for AB, MB, ON & SK construction work "
                     "(verified rules only; not legal advice).",
     )
     ap.add_argument("--version", action="version", version=f"holdbackcalc {__version__}")
@@ -71,6 +77,12 @@ def main(argv: list[str] | None = None) -> int:
     mbl = sub.add_parser("mb-lien", help="Manitoba: lien + 7.5%% holdback from substantial performance")
     mbl.add_argument("substantial", type=_date)
 
+    ski = sub.add_parser("sk-invoice", help="Saskatchewan: proper invoice received by the owner")
+    ski.add_argument("received", type=_date)
+
+    skp = sub.add_parser("sk-sub-payment", help="Saskatchewan: payment received, pass it down")
+    skp.add_argument("received", type=_date)
+
     sub.add_parser("what-we-dont-encode", help="list the rules deliberately left out as unverified")
 
     args = ap.parse_args(argv)
@@ -93,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
         "mb-invoice": lambda: mb_invoice(args.given),
         "mb-sub-payment": lambda: mb_sub_payment(args.received),
         "mb-lien": lambda: mb_lien(args.substantial),
+        "sk-invoice": lambda: sk_invoice(args.received),
+        "sk-sub-payment": lambda: sk_sub_payment(args.received),
     }[args.cmd]()
 
     if args.ics:
@@ -103,10 +117,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.json:
-        print(json.dumps({"schedule": [d.as_dict() for d in table],
-                          "note": "administrative reminders, not legal advice"}, indent=2))
+        payload = {"schedule": [d.as_dict() for d in table],
+                   "note": "administrative reminders, not legal advice"}
+        if args.cmd in APPLIES:
+            payload["applies"] = APPLIES[args.cmd]
+        print(json.dumps(payload, indent=2))
         return 0
 
+    if args.cmd in APPLIES:
+        print(APPLIES[args.cmd] + "\n")
     width = max(len(d.label) for d in table)
     ext = {id(d): f"may extend to {d.extended_to.isoformat()} ({d.extension_basis})"
            for d in table if d.extended_to}

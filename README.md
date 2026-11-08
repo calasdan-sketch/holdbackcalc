@@ -64,6 +64,24 @@ holdbackcalc on-annual 2026-01-01         # annual holdback release, contracts �
 | deficiency notice: **invoice + 7 days** (2026) | otherwise the invoice is deemed proper |
 | annual notice: **anniversary + 14 days** (2026) | payment window opens at notice +60, closes at notice +74 |
 
+## Saskatchewan
+
+Prompt payment applies to contracts entered into on or after **March 1, 2022**, and their subcontracts (The Builders' Lien Act, SS c. B-7.1, s. 105.1(3); the amending Act came into force March 1, 2022). The output prints this as a banner (`applies` in `--json`).
+
+```bash
+holdbackcalc sk-invoice 2026-01-01        # proper invoice received by the owner
+holdbackcalc sk-sub-payment 2026-03-02    # payment received - pass it down within 7 days
+```
+
+| Deadline | Rule |
+|---|---|
+| owner's notice of non-payment: **invoice + 14 days** | s. 5.4(2) |
+| owner pays: **invoice + 28 days** | s. 5.4(1) |
+| contractor pays subs, or gives its own notice of non-payment, if the owner short-pays: **invoice + 35 days** | s. 5.5(4)–(5) |
+| pass down a payment received (contractor → sub, sub → sub-sub): **receipt + 7 days** | s. 5.5(1)–(2), 5.6(1)–(2) |
+
+Not encoded for Saskatchewan: lien periods, holdback percentage and release, adjudication deadlines, and holiday extensions.
+
 `--json` gives a machine-readable schedule for automation.
 
 ## Calendar export
@@ -107,6 +125,10 @@ $ holdbackcalc what-we-dont-encode
   - ON: a general 45-day pleadings deadline (not found in the current Act)
   - MB: adjudication referral and determination deadlines
   - MB: lien periods for sub-trades whose own sub-contract ends earlier (s. 43(2)-(5) 'whichever first occurs' — we compute from substantial performance only)
+  - SK: lien periods and holdback percentage/release (not yet re-verified from the B-7.1 text)
+  - SK: adjudication referral and determination deadlines (Part II.1)
+  - SK: contractor's own notice of non-payment deadline (s. 5.5(7): 7 days after the owner's notice - depends on when that notice arrived)
+  - SK/BC: holiday extensions under their Interpretation Acts (deadlines are raw calendar days)
   - AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute text) - no 'may extend to' is shown for them
   - AB/MB/ON: extensions for days the filing office is closed (AB s. 22(2), MB s. 24(2), ON s. 89(2))
 ```
@@ -120,6 +142,8 @@ These were checked against official text in October 2026 and **could not be conf
 - Manitoba Builders' Liens Act: https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php
 - Ontario Construction Act (consolidated to Jan 1, 2026): https://www.ontario.ca/laws/statute/90c30
 - 2026 amendments summary: https://cassels.com/insights/the-construction-act-whats-new-in-the-new-year/
+- Saskatchewan Builders' Lien Act (consolidated, retrieved November 7, 2026): https://pubsaskdev.blob.core.windows.net/pubsask-prod/445/B7-1.pdf
+- Saskatchewan prompt payment in force March 1, 2022: https://www.saskatchewan.ca/government/news-and-media/2022/march/01/legislation-to-protect-contractors-takes-effect-today
 - Holidays (retrieved November 7, 2026): Ontario Legislation Act, 2006 https://www.ontario.ca/laws/statute/06l21 · Alberta Interpretation Act https://kings-printer.alberta.ca/documents/Acts/I08.pdf · Alberta Family Day Act https://kings-printer.alberta.ca/documents/Acts/F04.pdf · Manitoba Interpretation Act https://web2.gov.mb.ca/laws/statutes/ccsm/i080.php · Holidays Act (Canada) https://laws-lois.justice.gc.ca/eng/acts/H-5/ · Interpretation Act (Canada) https://laws-lois.justice.gc.ca/eng/acts/I-21/ · Ontario Employment Standards Act, 2000 https://www.ontario.ca/laws/statute/00e41
 
 ## Notes

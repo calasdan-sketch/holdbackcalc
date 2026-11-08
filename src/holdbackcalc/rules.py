@@ -42,6 +42,19 @@ MB_HOLDBACK_RETAIN_DAYS = 60          # s. 24(1): retained at least 60 days afte
 MB_LIEN_REGISTER_DAYS = 60            # s. 43: register within 60 days after substantial performance or abandonment
 MB_LIEN_EXPIRY_YEARS = 2              # s. 49(2): registered lien lapses 2 years after registration unless action + pending litigation order
 
+# --- Saskatchewan (The Builders' Lien Act, SS 1984-85-86, c. B-7.1, Part I.1 "Prompt Payment",
+# added by SS 2019, c. 2). Consolidated text retrieved 2026-11-07:
+# https://pubsaskdev.blob.core.windows.net/pubsask-prod/445/B7-1.pdf
+# s. 105.1(3): Parts I.1 and II.1 apply to contracts entered into on or after the day s. 6 of
+# The Builders' Lien (Prompt Payment) Amendment Act, 2019 came into force (and their
+# subcontracts); in force March 1, 2022 per the Government of Saskatchewan news release
+# https://www.saskatchewan.ca/government/news-and-media/2022/march/01/legislation-to-protect-contractors-takes-effect-today
+SK_PROMPT_PAYMENT_START = "2022-03-01"
+SK_INVOICE_PAYMENT_DAYS = 28          # s. 5.4(1): owner pays "no later than 28 days after receiving the proper invoice"
+SK_NON_PAYMENT_NOTICE_DAYS = 14       # s. 5.4(2): owner's notice of non-payment "no later than 14 days after receiving"
+SK_SUB_PAYMENT_DAYS = 7               # s. 5.5(1)-(2), 5.6(1)-(2): pay down "no later than seven days after receiving payment"
+SK_SUB_FULL_PAYMENT_DAYS = 35         # s. 5.5(4): owner short-pays -> contractor pays subs "no later than 35 days after giving the proper invoice"
+
 # --- What we could NOT verify from official text (October 2026) and therefore
 # do not compute. Configure these yourself only if you have the rule.
 UNVERIFIED = [
@@ -53,6 +66,11 @@ UNVERIFIED = [
     "MB: adjudication referral and determination deadlines",
     "MB: lien periods for sub-trades whose own sub-contract ends earlier (s. 43(2)-(5) 'whichever first occurs' — "
     "we compute from substantial performance only)",
+    "SK: lien periods and holdback percentage/release (not yet re-verified from the B-7.1 text)",
+    "SK: adjudication referral and determination deadlines (Part II.1)",
+    "SK: contractor's own notice of non-payment deadline (s. 5.5(7): 7 days after the owner's notice - "
+    "depends on when that notice arrived)",
+    "SK/BC: holiday extensions under their Interpretation Acts (deadlines are raw calendar days)",
     "AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute "
     "text) - no 'may extend to' is shown for them",
     "AB/MB/ON: extensions for days the filing office is closed (AB s. 22(2), MB s. 24(2), ON s. 89(2))",
@@ -64,6 +82,8 @@ SOURCES = {
     "ON Act": "https://www.ontario.ca/laws/statute/90c30",
     "ON 2026 amendments summary": "https://cassels.com/insights/the-construction-act-whats-new-in-the-new-year/",
     "MB Act": "https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php",
+    "SK Act (Builders' Lien Act, B-7.1)": "https://pubsaskdev.blob.core.windows.net/pubsask-prod/445/B7-1.pdf",
+    "SK prompt payment in force 2022-03-01": "https://www.saskatchewan.ca/government/news-and-media/2022/march/01/legislation-to-protect-contractors-takes-effect-today",
     "ON holidays (Legislation Act, 2006 ss. 88-89)": "https://www.ontario.ca/laws/statute/06l21",
     "AB holidays (Interpretation Act ss. 22, 28)": "https://kings-printer.alberta.ca/documents/Acts/I08.pdf",
     "MB holidays (Interpretation Act ss. 23-24)": "https://web2.gov.mb.ca/laws/statutes/ccsm/i080.php",
@@ -90,4 +110,9 @@ RULES = {
     "mb_holdback_rate": MB_HOLDBACK_RATE,
     "mb_holdback_retain_days": MB_HOLDBACK_RETAIN_DAYS,
     "mb_lien_register_days": MB_LIEN_REGISTER_DAYS,
+    "sk_prompt_payment_start": SK_PROMPT_PAYMENT_START,
+    "sk_invoice_payment_days": SK_INVOICE_PAYMENT_DAYS,
+    "sk_non_payment_notice_days": SK_NON_PAYMENT_NOTICE_DAYS,
+    "sk_sub_payment_days": SK_SUB_PAYMENT_DAYS,
+    "sk_sub_full_payment_days": SK_SUB_FULL_PAYMENT_DAYS,
 }

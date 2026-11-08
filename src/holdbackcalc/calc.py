@@ -156,3 +156,29 @@ def mb_lien(substantial: dt.date) -> List[Deadline]:
                  "s. 49(2): 2 years after registration unless an action is started and a "
                  "pending litigation order registered", 0, hard=False),
     ])
+
+
+def sk_invoice(received: dt.date) -> List[Deadline]:
+    """Saskatchewan: proper invoice received by the owner (contracts on/after 2022-03-01).
+    No holiday extension is computed for Saskatchewan."""
+    return [
+        Deadline("notice of non-payment by (owner)", _d(received, R.SK_NON_PAYMENT_NOTICE_DAYS),
+                 "s. 5.4(2): owner disputing the invoice gives notice of non-payment no later "
+                 "than 14 days after receiving it", 14),
+        Deadline("payment due (owner → contractor)", _d(received, R.SK_INVOICE_PAYMENT_DAYS),
+                 "s. 5.4(1): owner pays no later than 28 days after receiving the proper invoice", 28),
+        Deadline("subs paid or notice given if owner short-pays (contractor → sub)",
+                 _d(received, R.SK_SUB_FULL_PAYMENT_DAYS),
+                 "s. 5.5(4)-(5): no later than 35 days after giving the proper invoice, unless "
+                 "the contractor gives its own notice of non-payment", 35),
+    ]
+
+
+def sk_sub_payment(received: dt.date) -> List[Deadline]:
+    """Saskatchewan: contractor (or sub) received payment - pass it down."""
+    return [
+        Deadline("payment due (contractor → sub, or sub → sub-sub)",
+                 _d(received, R.SK_SUB_PAYMENT_DAYS),
+                 "s. 5.5(1)-(2) / 5.6(1)-(2): pay no later than seven days after receiving "
+                 "payment", 7),
+    ]
