@@ -66,6 +66,16 @@ holdbackcalc on-annual 2026-01-01         # annual holdback release, contracts â
 
 `--json` gives a machine-readable schedule for automation.
 
+## Calendar export
+
+`--ics FILE` (before the command) writes the schedule as an `.ics` calendar file instead of printing it. Import it into Outlook, Google Calendar or Apple Calendar:
+
+```bash
+holdbackcalc --ics lien.ics on-lien 2026-01-01
+```
+
+Each dated row becomes an all-day event whose description gives the rule and the not-legal-advice line. Rows with no date (unverified items, or reminders that depend on a later event) are **skipped**, never given a guessed date. Softer windows that do have a date are marked "(reminder)" in the event title.
+
 ## What it does NOT encode
 
 ```

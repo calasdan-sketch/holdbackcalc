@@ -65,3 +65,16 @@ def test_cli_ics_takes_priority_over_json_if_both_given(tmp_path):
     assert rc == 0
     assert out.exists()
     assert out.read_text(encoding="utf-8").startswith("BEGIN:VCALENDAR")
+
+
+def test_readme_calendar_example_runs_verbatim(tmp_path, monkeypatch):
+    import re
+    import shlex
+    from pathlib import Path
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    m = re.search(r"^holdbackcalc (--ics \S+ .+?)\s*(#.*)?$", readme, flags=re.M)
+    assert m, "README has no --ics example"
+    monkeypatch.chdir(tmp_path)
+    assert main(shlex.split(m.group(1))) == 0
+    written = shlex.split(m.group(1))[1]
+    assert (tmp_path / written).read_text(encoding="utf-8").startswith("BEGIN:VCALENDAR")
