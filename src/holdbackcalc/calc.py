@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass, replace
-from typing import List, Optional
+from decimal import ROUND_HALF_UP, Decimal
+from typing import List, Optional, Tuple
 
 from . import holidays as H
 from . import rules as R
@@ -196,3 +197,27 @@ def bc_lien(trigger: dt.date) -> List[Deadline]:
                  "s. 8(1)-(2), (4): holdback period expires at the end of 55 days after the same "
                  "event; payment after that discharges liens unless a claim is filed", 55, hard=False),
     ]
+
+
+HOLDBACK_RATES = {  # province -> (rate, basis); only rates quoted from the Act text
+    "ON": (Decimal(str(R.ON_HOLDBACK_RATE)), "Construction Act (ON) s. 22(1): 10% of the price of "
+                                             "services or materials as actually supplied"),
+    "MB": (Decimal(str(R.MB_HOLDBACK_RATE)), "Builders' Liens Act (MB) s. 24(1): 7.5% of each payment"),
+    "BC": (Decimal(str(R.BC_HOLDBACK_RATE)), "Builders Lien Act (BC) s. 4(1): 10% of the greater of "
+                                             "the value supplied and the payment made"),
+}
+NOT_ENCODED_RATES = {"AB": "Alberta", "SK": "Saskatchewan"}
+
+
+def holdback_amount(province: str, draw: Decimal) -> Tuple[Decimal, Decimal]:
+    """(holdback, net payable) on a pre-tax draw, rounded half-up to the cent.
+    Raises ValueError for a province whose rate is not encoded, or a negative draw."""
+    p = province.upper()
+    if p in NOT_ENCODED_RATES:
+        raise ValueError(f"{NOT_ENCODED_RATES[p]} holdback % not encoded — see what-we-dont-encode")
+    if p not in HOLDBACK_RATES:
+        raise ValueError(f"no holdback rate for {province!r} (encoded: {', '.join(HOLDBACK_RATES)})")
+    if draw < 0:
+        raise ValueError("draw must not be negative")
+    holdback = (draw * HOLDBACK_RATES[p][0]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return holdback, (draw - holdback).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

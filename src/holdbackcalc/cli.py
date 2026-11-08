@@ -5,6 +5,7 @@ import argparse
 import datetime as dt
 import json
 import sys
+from decimal import Decimal, InvalidOperation
 from typing import List
 
 from . import __version__
@@ -13,6 +14,8 @@ from .calc import (
     ab_invoice,
     ab_sub_payment,
     bc_lien,
+    HOLDBACK_RATES,
+    holdback_amount,
     mb_invoice,
     mb_lien,
     mb_sub_payment,
@@ -37,9 +40,41 @@ def _date(text: str) -> dt.date:
         raise argparse.ArgumentTypeError(f"expected YYYY-MM-DD, got {text!r}")
 
 
+def _money(text: str) -> Decimal:
+    try:
+        value = Decimal(text.replace(",", ""))
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError(f"expected an amount like 10000 or 10000.00, got {text!r}")
+    if not value.is_finite():
+        raise argparse.ArgumentTypeError(f"expected a finite amount, got {text!r}")
+    return value
+
+
+def _amount(args) -> int:
+    try:
+        holdback, net = holdback_amount(args.province, args.draw)
+    except ValueError as e:
+        print(f"holdbackcalc: {e}", file=sys.stderr)
+        return 2
+    rate, basis = HOLDBACK_RATES[args.province.upper()]
+    note = "pre-tax draw; tax is not computed. Administrative arithmetic, not legal advice."
+    if args.json:
+        print(json.dumps({"province": args.province.upper(), "draw": f"{args.draw:.2f}",
+                          "rate": str(rate), "holdback": str(holdback), "net": str(net),
+                          "basis": basis, "note": note}, indent=2))
+        return 0
+    print(f"draw (pre-tax)   {args.draw:>14.2f}")
+    label = f"holdback {float(rate * 100):g}%"
+    print(f"{label:<17}{holdback:>14.2f}   {basis}")
+    print(f"net payable      {net:>14.2f}")
+    print(f"\n{note[0].upper()}{note[1:]}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and choke on "→"
         sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(
         prog="holdbackcalc",
         description="Prompt-payment/holdback deadlines for AB, BC, MB, ON & SK construction work "
@@ -88,9 +123,19 @@ def main(argv: list[str] | None = None) -> int:
     bcl.add_argument("trigger", type=_date, help="certificate of completion issued, or head contract "
                      "completed/abandoned/terminated")
 
+    amt = sub.add_parser("amount", help="holdback to keep and net payable on a draw (ON, MB, BC)")
+    amt.add_argument("province", help="ON, MB or BC (AB and SK are not encoded)")
+    amt.add_argument("draw", type=_money, help="the draw amount, before tax")
+
     sub.add_parser("what-we-dont-encode", help="list the rules deliberately left out as unverified")
 
     args = ap.parse_args(argv)
+
+    if args.cmd == "amount":
+        if args.ics:
+            print("holdbackcalc: --ics needs a dated schedule, not an amount", file=sys.stderr)
+            return 2
+        return _amount(args)
 
     if args.cmd == "what-we-dont-encode":
         for line in UNVERIFIED:

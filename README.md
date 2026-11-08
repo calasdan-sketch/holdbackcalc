@@ -95,6 +95,20 @@ holdbackcalc bc-lien 2026-01-01           # certificate of completion issued, or
 
 BC's **Construction Prompt Payment Act** (SBC 2025, c. 24) received Royal Assent on November 27, 2025 but is **not in force** (BC Laws, current to November 3, 2026), so no BC prompt-payment deadlines are computed. When it comes into force its amendments to the Builders Lien Act may change the 55-day holdback period; this tool will need updating then.
 
+## Holdback amount on a draw
+
+```bash
+holdbackcalc amount MB 10000      # holdback 750.00, net payable 9250.00
+```
+
+| Province | Rate | Rule |
+|---|---|---|
+| Ontario | 10% | Construction Act s. 22(1) |
+| Manitoba | 7.5% | The Builders' Liens Act s. 24(1) |
+| British Columbia | 10% | Builders Lien Act s. 4(1) |
+
+Enter the draw **before tax**; tax is not computed. Amounts are rounded half-up to the cent. This is the statutory holdback on the amount you enter, nothing more: in BC the holdback is 10% of the greater of the value supplied and the payment made, so enter the larger figure. **Alberta and Saskatchewan are refused** (exit `2`, "holdback % not encoded — see what-we-dont-encode") because we have not yet verified their rates from the official text. `--json` works here too.
+
 `--json` gives a machine-readable schedule for automation.
 
 ## Calendar export
