@@ -66,8 +66,12 @@ def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc") ->
         # Escape each line separately, THEN join with the RFC 5545 literal "\n" line-break escape -
         # escaping the whole string first (as one call used to do) also escapes that intentional
         # backslash, turning a real line break into a literal "\n" shown in the calendar app.
-        desc = "\\n".join([_escape(d.basis),
-                           _escape("Administrative reminder from holdbackcalc - not legal advice.")])
+        notes = [d.basis]
+        if d.extended_to:  # the event stays on the raw statutory date
+            notes.append(f"Lands on a holiday: may extend to {d.extended_to.isoformat()} under "
+                         f"{d.extension_basis} (statutory time limits only).")
+        notes.append("Administrative reminder from holdbackcalc - not legal advice.")
+        desc = "\\n".join(_escape(n) for n in notes)
         lines += [
             "BEGIN:VEVENT",
             f"UID:{_uid(d.label, d.date, seq)}",

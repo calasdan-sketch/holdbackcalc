@@ -108,9 +108,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     width = max(len(d.label) for d in table)
+    ext = {id(d): f"may extend to {d.extended_to.isoformat()} ({d.extension_basis})"
+           for d in table if d.extended_to}
+    ext_w = max((len(v) for v in ext.values()), default=0)
     for d in table:
         date_s = d.date.isoformat() if d.date else "—"
-        print(f"{d.label:<{width}}  {date_s:>10}  {d.basis}")
+        col = f"  {ext.get(id(d), ''):<{ext_w}}" if ext else ""
+        print(f"{d.label:<{width}}  {date_s:>10}{col}  {d.basis}")
+    if ext:
+        print("\nExtension applies to statutory time limits; contract deadlines may not extend.")
     print("\nAdministrative reminders, not legal advice — verify anything that matters.")
     return 0
 

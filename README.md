@@ -76,6 +76,26 @@ holdbackcalc --ics lien.ics on-lien 2026-01-01
 
 Each dated row becomes an all-day event whose description gives the rule and the not-legal-advice line. Rows with no date (unverified items, or reminders that depend on a later event) are **skipped**, never given a guessed date. Softer windows that do have a date are marked "(reminder)" in the event title.
 
+## Holidays: "may extend to"
+
+Alberta, Manitoba and Ontario each have a statute saying a time limit that would expire on a holiday is extended to the next day that is not a holiday. When a hard deadline in those provinces lands on a holiday, an extra column shows where it **may** extend to, and the deadline column keeps the raw date:
+
+```
+payment due (owner → contractor)  2026-12-25  may extend to 2026-12-28 (Interpretation Act (MB) s. 24(1))  s. 90(1): ...
+
+Extension applies to statutory time limits; contract deadlines may not extend.
+```
+
+`--json` adds `extended_to` (null when there is no extension) and `extension_basis`; `--ics` keeps the event on the raw date and adds the "may extend to" line to its description. Plan to the raw date: the extension is a safety margin, not a target.
+
+| Province | Rule | Holidays encoded |
+|---|---|---|
+| Alberta | Interpretation Act, RSA 2000, c. I-8, s. 22(1); holidays s. 28(1)(x) | Sundays, New Year's Day, Alberta Family Day (3rd Monday in Feb), Good Friday, Easter Monday, Victoria Day, Canada Day, Labour Day, Remembrance Day, Christmas Day, December 26 (December 27 when the 26th is a Sunday or Monday) |
+| Manitoba | The Interpretation Act, C.C.S.M. c. I80, s. 24(1); holidays s. 23 | Sundays, New Year's Day, Louis Riel Day (3rd Monday in Feb), Good Friday, Victoria Day, July 1, Labour Day, Orange Shirt Day (Sept 30), Remembrance Day, Christmas Day, Boxing Day, plus the s. 23(2) "falls on a Sunday" next-day rule |
+| Ontario | Legislation Act, 2006, s. 89(1); holidays s. 88 | Sundays, New Year's Day, Family Day (3rd Monday in Feb), Good Friday, Easter Monday, Victoria Day, Canada Day, Labour Day, Remembrance Day, Christmas Day, Boxing Day, plus the s. 88(3)–(5) substitutions |
+
+**Saturdays are not holidays** in any of the three lists, so a deadline on a Saturday is not extended. Dates for named days the Acts don't define come from official text: Victoria Day, Canada Day and Remembrance Day from the federal Holidays Act; Labour Day and September 30 from the federal Interpretation Act s. 35(1); Family Day from Alberta's Family Day Act and Ontario's Employment Standards Act, 2000. **Thanksgiving and proclaimed days are not encoded** (their dates are set by proclamation each year), so no extension is shown for them. Saskatchewan and BC deadlines get no holiday handling.
+
 ## What it does NOT encode
 
 ```
@@ -87,6 +107,8 @@ $ holdbackcalc what-we-dont-encode
   - ON: a general 45-day pleadings deadline (not found in the current Act)
   - MB: adjudication referral and determination deadlines
   - MB: lien periods for sub-trades whose own sub-contract ends earlier (s. 43(2)-(5) 'whichever first occurs' — we compute from substantial performance only)
+  - AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute text) - no 'may extend to' is shown for them
+  - AB/MB/ON: extensions for days the filing office is closed (AB s. 22(2), MB s. 24(2), ON s. 89(2))
 ```
 
 These were checked against official text in October 2026 and **could not be confirmed**. A calculator that guesses a legal deadline is worse than no calculator.
@@ -98,10 +120,11 @@ These were checked against official text in October 2026 and **could not be conf
 - Manitoba Builders' Liens Act: https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php
 - Ontario Construction Act (consolidated to Jan 1, 2026): https://www.ontario.ca/laws/statute/90c30
 - 2026 amendments summary: https://cassels.com/insights/the-construction-act-whats-new-in-the-new-year/
+- Holidays (retrieved November 7, 2026): Ontario Legislation Act, 2006 https://www.ontario.ca/laws/statute/06l21 · Alberta Interpretation Act https://kings-printer.alberta.ca/documents/Acts/I08.pdf · Alberta Family Day Act https://kings-printer.alberta.ca/documents/Acts/F04.pdf · Manitoba Interpretation Act https://web2.gov.mb.ca/laws/statutes/ccsm/i080.php · Holidays Act (Canada) https://laws-lois.justice.gc.ca/eng/acts/H-5/ · Interpretation Act (Canada) https://laws-lois.justice.gc.ca/eng/acts/I-21/ · Ontario Employment Standards Act, 2000 https://www.ontario.ca/laws/statute/00e41
 
 ## Notes
 
-- All offsets are **calendar days** from the anchor date you pass in. No weekend/holiday roll-forward is applied — provincial interpretation statutes can move a deadline that lands on a holiday, so check that yourself.
+- All offsets are **calendar days** from the anchor date you pass in. The deadline column is always the raw statutory date; it is never moved.
 - Manitoba clocks run from when the invoice is **given**; a notice sent by registered mail is deemed given on the third day after mailing, excluding Saturdays and holidays (s. 126(2)). Pass the date it was actually given.
 - Deadlines that depend on a later event (e.g. pass-down timing) print as reminders with no date unless you supply the trigger.
 - Pair with `clearancewatch` for the coverage side of job compliance.

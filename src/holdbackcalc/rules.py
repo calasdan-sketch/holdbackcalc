@@ -53,6 +53,9 @@ UNVERIFIED = [
     "MB: adjudication referral and determination deadlines",
     "MB: lien periods for sub-trades whose own sub-contract ends earlier (s. 43(2)-(5) 'whichever first occurs' — "
     "we compute from substantial performance only)",
+    "AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute "
+    "text) - no 'may extend to' is shown for them",
+    "AB/MB/ON: extensions for days the filing office is closed (AB s. 22(2), MB s. 24(2), ON s. 89(2))",
 ]
 
 SOURCES = {
@@ -61,6 +64,9 @@ SOURCES = {
     "ON Act": "https://www.ontario.ca/laws/statute/90c30",
     "ON 2026 amendments summary": "https://cassels.com/insights/the-construction-act-whats-new-in-the-new-year/",
     "MB Act": "https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php",
+    "ON holidays (Legislation Act, 2006 ss. 88-89)": "https://www.ontario.ca/laws/statute/06l21",
+    "AB holidays (Interpretation Act ss. 22, 28)": "https://kings-printer.alberta.ca/documents/Acts/I08.pdf",
+    "MB holidays (Interpretation Act ss. 23-24)": "https://web2.gov.mb.ca/laws/statutes/ccsm/i080.php",
 }
 
 RULES = {
