@@ -40,6 +40,16 @@ def _date(text: str) -> dt.date:
         raise argparse.ArgumentTypeError(f"expected YYYY-MM-DD, got {text!r}")
 
 
+def _days(text: str) -> int:
+    try:
+        n = int(text)
+    except ValueError:
+        n = -1
+    if n < 0:
+        raise argparse.ArgumentTypeError(f"expected a whole number of days >= 0, got {text!r}")
+    return n
+
+
 def _money(text: str) -> Decimal:
     try:
         value = Decimal(text.replace(",", ""))
@@ -84,6 +94,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="machine-readable schedule")
     ap.add_argument("--ics", metavar="FILE", help="write the schedule as an .ics calendar file "
                      "instead of printing it (dateless reminder rows are skipped, never guessed)")
+    ap.add_argument("--due-within", metavar="N", type=_days,
+                    help="cron mode: keep only deadlines dated from today to today+N days "
+                         "(raw statutory dates); exit 1 if any, else 0")
+    ap.add_argument("--today", metavar="YYYY-MM-DD", type=_date,
+                    help="treat this as today for --due-within (default: the real date)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     abi = sub.add_parser("ab-invoice", help="Alberta: proper invoice received by the payer")
@@ -160,12 +175,23 @@ def main(argv: list[str] | None = None) -> int:
         "sk-sub-payment": lambda: sk_sub_payment(args.received),
     }[args.cmd]()
 
+    rc = 0
+    if args.due_within is not None:
+        today = args.today or dt.date.today()
+        last = today + dt.timedelta(days=args.due_within)
+        table = [d for d in table if d.date and today <= d.date <= last]
+        rc = 1 if table else 0
+        if not table and not (args.ics or args.json):
+            print(f"nothing due from {today.isoformat()} to {last.isoformat()}.")
+            print("\nAdministrative reminders, not legal advice — verify anything that matters.")
+            return 0
+
     if args.ics:
         from .ics import to_ics
         with open(args.ics, "w", encoding="utf-8", newline="") as f:
             f.write(to_ics(table, calendar_name=f"holdbackcalc {args.cmd}"))
         print(f"wrote {args.ics}")
-        return 0
+        return rc
 
     if args.json:
         payload = {"schedule": [d.as_dict() for d in table],
@@ -173,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd in APPLIES:
             payload["applies"] = APPLIES[args.cmd]
         print(json.dumps(payload, indent=2))
-        return 0
+        return rc
 
     if args.cmd in APPLIES:
         print(APPLIES[args.cmd] + "\n")
@@ -188,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     if ext:
         print("\nExtension applies to statutory time limits; contract deadlines may not extend.")
     print("\nAdministrative reminders, not legal advice — verify anything that matters.")
-    return 0
+    return rc
 
 
 if __name__ == "__main__":  # pragma: no cover

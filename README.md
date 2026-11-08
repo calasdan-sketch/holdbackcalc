@@ -121,6 +121,17 @@ holdbackcalc --ics lien.ics on-lien 2026-01-01
 
 Each dated row becomes an all-day event whose description gives the rule and the not-legal-advice line. Rows with no date (unverified items, or reminders that depend on a later event) are **skipped**, never given a guessed date. Softer windows that do have a date are marked "(reminder)" in the event title.
 
+## Due-soon alerts (cron)
+
+`--due-within N` keeps only the deadlines dated from today to today + N days and exits `1` if there are any, `0` if not, so a scheduled job can alert you (no server needed):
+
+```bash
+holdbackcalc --due-within 7 mb-invoice 2026-01-01          # exit 1 if anything is due in the next 7 days
+holdbackcalc --today 2026-01-10 --due-within 7 mb-invoice 2026-01-01   # pin "today" (testing)
+```
+
+It filters on the raw statutory date, never the holiday extension, so an alert never comes later than the deadline. Rows with no date are never "due". Works with `--json` and `--ics` too.
+
 ## Holidays: "may extend to"
 
 Alberta, Manitoba and Ontario each have a statute saying a time limit that would expire on a holiday is extended to the next day that is not a holiday. When a hard deadline in those provinces lands on a holiday, an extra column shows where it **may** extend to, and the deadline column keeps the raw date:
