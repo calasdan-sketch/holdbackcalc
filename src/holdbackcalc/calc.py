@@ -97,3 +97,45 @@ def on_annual_holdback(anniversary: dt.date) -> List[Deadline]:
         Deadline("contractor passes down (from payment)", None,
                  "14 days after receipt — add to whichever payment date applies", 0, hard=False),
     ]
+
+
+def mb_invoice(given: dt.date) -> List[Deadline]:
+    """Manitoba: proper invoice given to the owner (contracts entered on/after 2025-04-01)."""
+    return [
+        Deadline("notice of non-payment by (owner)", _d(given, R.MB_NON_PAYMENT_NOTICE_DAYS),
+                 "s. 90(2): owner disputing the invoice must give notice within 14 days", 14),
+        Deadline("payment due (owner → contractor)", _d(given, R.MB_INVOICE_PAYMENT_DAYS),
+                 "s. 90(1): invoiced amount (or undisputed part) payable within 28 days", 28),
+        Deadline("subs paid in full if owner short-pays (contractor → sub)",
+                 _d(given, R.MB_SUB_FULL_PAYMENT_DAYS),
+                 "s. 93(1): 35 days after the proper invoice, unless the contractor gives "
+                 "its own notice of non-payment", 35),
+        Deadline("sub-subs paid in full if contractor short-pays (sub → sub-sub)",
+                 _d(given, R.MB_SUB_SUB_FULL_PAYMENT_DAYS),
+                 "s. 98(1): 42 days after the proper invoice, unless the sub gives notice "
+                 "of non-payment", 42),
+    ]
+
+
+def mb_sub_payment(received: dt.date) -> List[Deadline]:
+    """Manitoba: contractor (or sub) received payment — pass it down."""
+    return [
+        Deadline("payment due (contractor → sub, or sub → sub-sub)",
+                 _d(received, R.MB_SUB_PAYMENT_DAYS),
+                 "s. 92(1)/97(1): pay the amount received within 7 days", 7),
+    ]
+
+
+def mb_lien(substantial: dt.date) -> List[Deadline]:
+    """Manitoba: substantial performance (or completion/abandonment) of the contract."""
+    return [
+        Deadline("register lien by", _d(substantial, R.MB_LIEN_REGISTER_DAYS),
+                 "s. 43: within 60 days after substantial performance or abandonment "
+                 "(earlier if your own sub-contract/supply ended first)", 60),
+        Deadline("earliest 7.5% holdback release", _d(substantial, R.MB_HOLDBACK_RETAIN_DAYS),
+                 "s. 24(1): holdback retained at least 60 days after substantial "
+                 "performance, completion or abandonment", 60, hard=False),
+        Deadline("registered lien lapses", None,
+                 "s. 49(2): 2 years after registration unless an action is started and a "
+                 "pending litigation order registered", 0, hard=False),
+    ]

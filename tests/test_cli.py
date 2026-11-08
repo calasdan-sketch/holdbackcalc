@@ -51,3 +51,14 @@ def test_bad_date_rejected():
 def test_missing_subcommand():
     with pytest.raises(SystemExit):
         main([])
+
+
+def test_mb_commands(capsys):
+    assert main(["mb-invoice", "2026-01-01"]) == 0
+    out = capsys.readouterr().out
+    assert "2026-01-15" in out and "2026-01-29" in out and "2026-02-05" in out and "2026-02-12" in out
+    assert main(["--json", "mb-lien", "2026-01-01"]) == 0
+    dates = [d["date"] for d in json.loads(capsys.readouterr().out)["schedule"]]
+    assert dates == ["2026-03-02", "2026-03-02", None]
+    assert main(["mb-sub-payment", "2026-03-02"]) == 0
+    assert "2026-03-09" in capsys.readouterr().out

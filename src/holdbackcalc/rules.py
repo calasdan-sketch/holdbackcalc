@@ -28,6 +28,20 @@ ON_ANNUAL_PAYMENT_MIN_DAYS = 60       # payment no earlier than 60 days after pu
 ON_ANNUAL_PAYMENT_MAX_DAYS = 74       # ... and no later than 74 days after publication
 ON_ADJUDICATION_DAYS = 90             # 2026: adjudication up to 90 days after completion/abandonment/termination
 
+# --- Manitoba (The Builders' Liens Act, C.C.S.M. c. B91, as amended by
+# S.M. 2023, c. 30 — prompt payment in force April 1, 2025). Source:
+# https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php
+MB_PROMPT_PAYMENT_START = "2025-04-01"  # s. 80(1): contracts entered into on/after this date
+MB_INVOICE_PAYMENT_DAYS = 28          # s. 90(1): owner pays within 28 days after proper invoice given
+MB_NON_PAYMENT_NOTICE_DAYS = 14       # s. 90(2): owner's notice of non-payment within 14 days
+MB_SUB_PAYMENT_DAYS = 7               # s. 92(1): contractor pays subs within 7 days of receiving payment
+MB_SUB_FULL_PAYMENT_DAYS = 35         # s. 93(1): owner short-pays -> contractor pays subs in full within 35 days of invoice
+MB_SUB_SUB_FULL_PAYMENT_DAYS = 42     # s. 98(1): contractor short-pays -> sub pays its subs within 42 days of invoice
+MB_HOLDBACK_RATE = 0.075              # s. 24(1): 7.5% of each payment
+MB_HOLDBACK_RETAIN_DAYS = 60          # s. 24(1): retained at least 60 days after substantial performance/completion/abandonment
+MB_LIEN_REGISTER_DAYS = 60            # s. 43: register within 60 days after substantial performance or abandonment
+MB_LIEN_EXPIRY_YEARS = 2              # s. 49(2): registered lien lapses 2 years after registration unless action + pending litigation order
+
 # --- What we could NOT verify from official text (October 2026) and therefore
 # do not compute. Configure these yourself only if you have the rule.
 UNVERIFIED = [
@@ -36,6 +50,9 @@ UNVERIFIED = [
     "AB: detailed adjudication filing deadlines",
     "ON: any 'first 90 days of contract' short lien period (not found in the current Act)",
     "ON: a general 45-day pleadings deadline (not found in the current Act)",
+    "MB: adjudication referral and determination deadlines",
+    "MB: lien periods for sub-trades whose own sub-contract ends earlier (s. 43(2)-(5) 'whichever first occurs' — "
+    "we compute from substantial performance only)",
 ]
 
 SOURCES = {
@@ -43,6 +60,7 @@ SOURCES = {
     "AB regulation": "https://open.alberta.ca/publications/2022_023",
     "ON Act": "https://www.ontario.ca/laws/statute/90c30",
     "ON 2026 amendments summary": "https://cassels.com/insights/the-construction-act-whats-new-in-the-new-year/",
+    "MB Act": "https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php",
 }
 
 RULES = {
@@ -57,4 +75,13 @@ RULES = {
     "on_invoice_deficiency_days": ON_INVOICE_DEFICIENCY_DAYS,
     "on_annual_notice_days": ON_ANNUAL_NOTICE_DAYS,
     "on_annual_payment_window_days": [ON_ANNUAL_PAYMENT_MIN_DAYS, ON_ANNUAL_PAYMENT_MAX_DAYS],
+    "mb_prompt_payment_start": MB_PROMPT_PAYMENT_START,
+    "mb_invoice_payment_days": MB_INVOICE_PAYMENT_DAYS,
+    "mb_non_payment_notice_days": MB_NON_PAYMENT_NOTICE_DAYS,
+    "mb_sub_payment_days": MB_SUB_PAYMENT_DAYS,
+    "mb_sub_full_payment_days": MB_SUB_FULL_PAYMENT_DAYS,
+    "mb_sub_sub_full_payment_days": MB_SUB_SUB_FULL_PAYMENT_DAYS,
+    "mb_holdback_rate": MB_HOLDBACK_RATE,
+    "mb_holdback_retain_days": MB_HOLDBACK_RETAIN_DAYS,
+    "mb_lien_register_days": MB_LIEN_REGISTER_DAYS,
 }

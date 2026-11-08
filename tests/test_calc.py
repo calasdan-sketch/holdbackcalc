@@ -74,3 +74,40 @@ def test_unverified_list_is_nonempty_and_specific():
 def test_as_dict_roundtrip():
     d = ab_invoice(D(2026, 1, 1))[0].as_dict()
     assert d["date"] == "2026-01-15" and d["days"] == 14 and d["hard"] is True
+
+
+def test_mb_invoice_hand_computed():
+    from holdbackcalc.calc import mb_invoice
+    table = mb_invoice(D(2026, 1, 1))
+    assert by_label(table, "notice of non-payment by (owner)").date == D(2026, 1, 15)   # +14
+    assert by_label(table, "payment due (owner → contractor)").date == D(2026, 1, 29)   # +28
+    assert by_label(table, "subs paid in full if owner short-pays (contractor → sub)").date == D(2026, 2, 5)  # +35
+    assert by_label(table, "sub-subs paid in full if contractor short-pays (sub → sub-sub)").date == D(2026, 2, 12)  # +42
+
+
+def test_mb_sub_payment_and_lien():
+    from holdbackcalc.calc import mb_lien, mb_sub_payment
+    assert mb_sub_payment(D(2026, 3, 2))[0].date == D(2026, 3, 9)  # +7
+    table = mb_lien(D(2026, 1, 1))
+    assert by_label(table, "register lien by").date == D(2026, 3, 2)  # +60
+    assert by_label(table, "earliest 7.5% holdback release").hard is False
+    assert by_label(table, "registered lien lapses").date is None  # depends on registration date
+
+
+def test_mb_lien_holdback_date_and_constants():
+    from holdbackcalc.calc import mb_lien
+    from holdbackcalc import rules as R
+    table = mb_lien(D(2026, 1, 1))
+    assert by_label(table, "earliest 7.5% holdback release").date == D(2026, 3, 2)  # +60
+    # constants pinned to the Act text (s. 24(1), 43, 90, 92, 93, 98) - change only with a source
+    assert (R.MB_HOLDBACK_RATE, R.MB_LIEN_REGISTER_DAYS, R.MB_HOLDBACK_RETAIN_DAYS) == (0.075, 60, 60)
+    assert (R.MB_NON_PAYMENT_NOTICE_DAYS, R.MB_INVOICE_PAYMENT_DAYS, R.MB_SUB_PAYMENT_DAYS,
+            R.MB_SUB_FULL_PAYMENT_DAYS, R.MB_SUB_SUB_FULL_PAYMENT_DAYS) == (14, 28, 7, 35, 42)
+    assert R.MB_PROMPT_PAYMENT_START == "2025-04-01"
+
+
+def test_mb_invoice_across_year_end():
+    from holdbackcalc.calc import mb_invoice
+    table = mb_invoice(D(2026, 12, 20))
+    assert by_label(table, "payment due (owner → contractor)").date == D(2027, 1, 17)  # +28
+    assert by_label(table, "sub-subs paid in full if contractor short-pays (sub → sub-sub)").date == D(2027, 1, 31)  # +42

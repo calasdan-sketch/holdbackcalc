@@ -12,6 +12,9 @@ from .calc import (
     Deadline,
     ab_invoice,
     ab_sub_payment,
+    mb_invoice,
+    mb_lien,
+    mb_sub_payment,
     on_annual_holdback,
     on_holdback_release,
     on_invoice_deficiency,
@@ -28,13 +31,17 @@ def _date(text: str) -> dt.date:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and choke on "→"
+        sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(
         prog="holdbackcalc",
-        description="Prompt-payment/holdback deadlines for AB & ON construction work "
+        description="Prompt-payment/holdback deadlines for AB, MB & ON construction work "
                     "(verified rules only; not legal advice).",
     )
     ap.add_argument("--version", action="version", version=f"holdbackcalc {__version__}")
     ap.add_argument("--json", action="store_true", help="machine-readable schedule")
+    ap.add_argument("--ics", metavar="FILE", help="write the schedule as an .ics calendar file "
+                     "instead of printing it (dateless reminder rows are skipped, never guessed)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     abi = sub.add_parser("ab-invoice", help="Alberta: proper invoice received by the payer")
@@ -55,6 +62,15 @@ def main(argv: list[str] | None = None) -> int:
     ona = sub.add_parser("on-annual", help="Ontario: annual holdback release for >1yr contracts (2026 rules)")
     ona.add_argument("anniversary", type=_date)
 
+    mbi = sub.add_parser("mb-invoice", help="Manitoba: proper invoice given to the owner")
+    mbi.add_argument("given", type=_date)
+
+    mbp = sub.add_parser("mb-sub-payment", help="Manitoba: payment received, pass it down")
+    mbp.add_argument("received", type=_date)
+
+    mbl = sub.add_parser("mb-lien", help="Manitoba: lien + 7.5%% holdback from substantial performance")
+    mbl.add_argument("substantial", type=_date)
+
     sub.add_parser("what-we-dont-encode", help="list the rules deliberately left out as unverified")
 
     args = ap.parse_args(argv)
@@ -74,7 +90,17 @@ def main(argv: list[str] | None = None) -> int:
         "on-holdback": lambda: on_holdback_release(args.trigger),
         "on-invoice": lambda: on_invoice_deficiency(args.received),
         "on-annual": lambda: on_annual_holdback(args.anniversary),
+        "mb-invoice": lambda: mb_invoice(args.given),
+        "mb-sub-payment": lambda: mb_sub_payment(args.received),
+        "mb-lien": lambda: mb_lien(args.substantial),
     }[args.cmd]()
+
+    if args.ics:
+        from .ics import to_ics
+        with open(args.ics, "w", encoding="utf-8", newline="") as f:
+            f.write(to_ics(table, calendar_name=f"holdbackcalc {args.cmd}"))
+        print(f"wrote {args.ics}")
+        return 0
 
     if args.json:
         print(json.dumps({"schedule": [d.as_dict() for d in table],
