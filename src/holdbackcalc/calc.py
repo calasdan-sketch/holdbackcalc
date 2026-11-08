@@ -182,3 +182,17 @@ def sk_sub_payment(received: dt.date) -> List[Deadline]:
                  "s. 5.5(1)-(2) / 5.6(1)-(2): pay no later than seven days after receiving "
                  "payment", 7),
     ]
+
+
+def bc_lien(trigger: dt.date) -> List[Deadline]:
+    """British Columbia: certificate of completion issued, or the head contract (or improvement)
+    completed, abandoned or terminated. No holiday extension is computed for BC."""
+    return [
+        Deadline("file claim of lien by", _d(trigger, R.BC_LIEN_FILING_DAYS),
+                 "s. 20(1)-(2): no later than 45 days after the certificate of completion, or "
+                 "completion/abandonment/termination of the head contract", 45),
+        Deadline("holdback period ends (10% holdback may then be paid)",
+                 _d(trigger, R.BC_HOLDBACK_PERIOD_DAYS),
+                 "s. 8(1)-(2), (4): holdback period expires at the end of 55 days after the same "
+                 "event; payment after that discharges liens unless a claim is filed", 55, hard=False),
+    ]

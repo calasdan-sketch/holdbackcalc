@@ -55,6 +55,13 @@ SK_NON_PAYMENT_NOTICE_DAYS = 14       # s. 5.4(2): owner's notice of non-payment
 SK_SUB_PAYMENT_DAYS = 7               # s. 5.5(1)-(2), 5.6(1)-(2): pay down "no later than seven days after receiving payment"
 SK_SUB_FULL_PAYMENT_DAYS = 35         # s. 5.5(4): owner short-pays -> contractor pays subs "no later than 35 days after giving the proper invoice"
 
+# --- British Columbia (Builders Lien Act, SBC 1997, c. 45, current to 2026-11-03). Retrieved
+# 2026-11-07: https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/97045_01
+BC_HOLDBACK_RATE = 0.10               # s. 4(1): "retain a holdback equal to 10% of the greater of" value supplied / payment made
+BC_HOLDBACK_PERIOD_DAYS = 55          # s. 8(1)-(2): holdback period "expires at the end of 55 days after" the certificate of
+                                      # completion, or completion/abandonment/termination of the head contract
+BC_LIEN_FILING_DAYS = 45              # s. 20(1)-(2): claim of lien "may be filed no later than 45 days after" the same events
+
 # --- What we could NOT verify from official text (October 2026) and therefore
 # do not compute. Configure these yourself only if you have the rule.
 UNVERIFIED = [
@@ -70,6 +77,11 @@ UNVERIFIED = [
     "SK: adjudication referral and determination deadlines (Part II.1)",
     "SK: contractor's own notice of non-payment deadline (s. 5.5(7): 7 days after the owner's notice - "
     "depends on when that notice arrived)",
+    "BC: Construction Prompt Payment Act, SBC 2025, c. 24 - assented Nov 27, 2025 but not in force "
+    "(BC Laws, current to Nov 3, 2026); its consequential amendments to the Builders Lien Act may change "
+    "the 55-day holdback period once in force",
+    "BC: which trigger date applies to you (certificate of completion vs. completion, abandonment "
+    "or termination - s. 8 and s. 20) - you choose the date you enter",
     "SK/BC: holiday extensions under their Interpretation Acts (deadlines are raw calendar days)",
     "AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute "
     "text) - no 'may extend to' is shown for them",
@@ -84,6 +96,8 @@ SOURCES = {
     "MB Act": "https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php",
     "SK Act (Builders' Lien Act, B-7.1)": "https://pubsaskdev.blob.core.windows.net/pubsask-prod/445/B7-1.pdf",
     "SK prompt payment in force 2022-03-01": "https://www.saskatchewan.ca/government/news-and-media/2022/march/01/legislation-to-protect-contractors-takes-effect-today",
+    "BC Builders Lien Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/97045_01",
+    "BC Construction Prompt Payment Act (not in force)": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/25024",
     "ON holidays (Legislation Act, 2006 ss. 88-89)": "https://www.ontario.ca/laws/statute/06l21",
     "AB holidays (Interpretation Act ss. 22, 28)": "https://kings-printer.alberta.ca/documents/Acts/I08.pdf",
     "MB holidays (Interpretation Act ss. 23-24)": "https://web2.gov.mb.ca/laws/statutes/ccsm/i080.php",
@@ -115,4 +129,7 @@ RULES = {
     "sk_non_payment_notice_days": SK_NON_PAYMENT_NOTICE_DAYS,
     "sk_sub_payment_days": SK_SUB_PAYMENT_DAYS,
     "sk_sub_full_payment_days": SK_SUB_FULL_PAYMENT_DAYS,
+    "bc_holdback_rate": BC_HOLDBACK_RATE,
+    "bc_holdback_period_days": BC_HOLDBACK_PERIOD_DAYS,
+    "bc_lien_filing_days": BC_LIEN_FILING_DAYS,
 }

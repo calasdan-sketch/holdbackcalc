@@ -33,3 +33,16 @@ def test_what_we_dont_encode_lists_sk_gaps(capsys):
     out = capsys.readouterr().out
     assert "SK: lien" in out and "holdback" in out
     assert "SK: adjudication" in out
+
+
+# H3 British Columbia lien + holdback period
+def test_bc_lien_dates(capsys):
+    rows = schedule(capsys, "bc-lien", "2026-01-01")["schedule"]
+    assert [r["date"] for r in rows] == ["2026-02-15", "2026-02-25"]
+    assert rows[0]["basis"].startswith("s. 20") and rows[1]["basis"].startswith("s. 8")
+
+
+def test_what_we_dont_encode_lists_bc_prompt_payment(capsys):
+    assert main(["what-we-dont-encode"]) == 0
+    out = capsys.readouterr().out
+    assert "BC: Construction Prompt Payment Act" in out and "not in force" in out

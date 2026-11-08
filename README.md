@@ -82,6 +82,19 @@ holdbackcalc sk-sub-payment 2026-03-02    # payment received - pass it down with
 
 Not encoded for Saskatchewan: lien periods, holdback percentage and release, adjudication deadlines, and holiday extensions.
 
+## British Columbia
+
+```bash
+holdbackcalc bc-lien 2026-01-01           # certificate of completion issued, or head contract completed/abandoned/terminated
+```
+
+| Deadline | Rule |
+|---|---|
+| file claim of lien: **event + 45 days** | Builders Lien Act, SBC 1997, c. 45, s. 20(1)–(2) |
+| 10% holdback period ends: **event + 55 days** (the holdback may be paid after this; printed as a reminder, not a hard deadline) | s. 4(1), s. 8(1)–(2), (4) |
+
+BC's **Construction Prompt Payment Act** (SBC 2025, c. 24) received Royal Assent on November 27, 2025 but is **not in force** (BC Laws, current to November 3, 2026), so no BC prompt-payment deadlines are computed. When it comes into force its amendments to the Builders Lien Act may change the 55-day holdback period; this tool will need updating then.
+
 `--json` gives a machine-readable schedule for automation.
 
 ## Calendar export
@@ -128,6 +141,8 @@ $ holdbackcalc what-we-dont-encode
   - SK: lien periods and holdback percentage/release (not yet re-verified from the B-7.1 text)
   - SK: adjudication referral and determination deadlines (Part II.1)
   - SK: contractor's own notice of non-payment deadline (s. 5.5(7): 7 days after the owner's notice - depends on when that notice arrived)
+  - BC: Construction Prompt Payment Act, SBC 2025, c. 24 - assented Nov 27, 2025 but not in force (BC Laws, current to Nov 3, 2026); its consequential amendments to the Builders Lien Act may change the 55-day holdback period once in force
+  - BC: which trigger date applies to you (certificate of completion vs. completion, abandonment or termination - s. 8 and s. 20) - you choose the date you enter
   - SK/BC: holiday extensions under their Interpretation Acts (deadlines are raw calendar days)
   - AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute text) - no 'may extend to' is shown for them
   - AB/MB/ON: extensions for days the filing office is closed (AB s. 22(2), MB s. 24(2), ON s. 89(2))
@@ -142,6 +157,8 @@ These were checked against official text in October 2026 and **could not be conf
 - Manitoba Builders' Liens Act: https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php
 - Ontario Construction Act (consolidated to Jan 1, 2026): https://www.ontario.ca/laws/statute/90c30
 - 2026 amendments summary: https://cassels.com/insights/the-construction-act-whats-new-in-the-new-year/
+- BC Builders Lien Act (current to November 3, 2026): https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/97045_01
+- BC Construction Prompt Payment Act (not in force): https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/25024
 - Saskatchewan Builders' Lien Act (consolidated, retrieved November 7, 2026): https://pubsaskdev.blob.core.windows.net/pubsask-prod/445/B7-1.pdf
 - Saskatchewan prompt payment in force March 1, 2022: https://www.saskatchewan.ca/government/news-and-media/2022/march/01/legislation-to-protect-contractors-takes-effect-today
 - Holidays (retrieved November 7, 2026): Ontario Legislation Act, 2006 https://www.ontario.ca/laws/statute/06l21 · Alberta Interpretation Act https://kings-printer.alberta.ca/documents/Acts/I08.pdf · Alberta Family Day Act https://kings-printer.alberta.ca/documents/Acts/F04.pdf · Manitoba Interpretation Act https://web2.gov.mb.ca/laws/statutes/ccsm/i080.php · Holidays Act (Canada) https://laws-lois.justice.gc.ca/eng/acts/H-5/ · Interpretation Act (Canada) https://laws-lois.justice.gc.ca/eng/acts/I-21/ · Ontario Employment Standards Act, 2000 https://www.ontario.ca/laws/statute/00e41

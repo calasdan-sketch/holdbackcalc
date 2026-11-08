@@ -12,6 +12,7 @@ from .calc import (
     Deadline,
     ab_invoice,
     ab_sub_payment,
+    bc_lien,
     mb_invoice,
     mb_lien,
     mb_sub_payment,
@@ -41,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(
         prog="holdbackcalc",
-        description="Prompt-payment/holdback deadlines for AB, MB, ON & SK construction work "
+        description="Prompt-payment/holdback deadlines for AB, BC, MB, ON & SK construction work "
                     "(verified rules only; not legal advice).",
     )
     ap.add_argument("--version", action="version", version=f"holdbackcalc {__version__}")
@@ -83,6 +84,10 @@ def main(argv: list[str] | None = None) -> int:
     skp = sub.add_parser("sk-sub-payment", help="Saskatchewan: payment received, pass it down")
     skp.add_argument("received", type=_date)
 
+    bcl = sub.add_parser("bc-lien", help="British Columbia: lien filing + holdback period")
+    bcl.add_argument("trigger", type=_date, help="certificate of completion issued, or head contract "
+                     "completed/abandoned/terminated")
+
     sub.add_parser("what-we-dont-encode", help="list the rules deliberately left out as unverified")
 
     args = ap.parse_args(argv)
@@ -105,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         "mb-invoice": lambda: mb_invoice(args.given),
         "mb-sub-payment": lambda: mb_sub_payment(args.received),
         "mb-lien": lambda: mb_lien(args.substantial),
+        "bc-lien": lambda: bc_lien(args.trigger),
         "sk-invoice": lambda: sk_invoice(args.received),
         "sk-sub-payment": lambda: sk_sub_payment(args.received),
     }[args.cmd]()
