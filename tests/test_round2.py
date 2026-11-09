@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from holdbackcalc.calc import on_annual_holdback, on_holdback_release, on_lien
+from holdbackcalc.calc import bc_lien, mb_lien, on_annual_holdback, on_holdback_release, on_lien
 from holdbackcalc.cli import main
 from holdbackcalc.ics import to_ics
 
@@ -25,6 +25,7 @@ def test_on_rows_do_not_claim_no_holiday_extension():
     while (ann + dt.timedelta(days=14 + 74)).weekday() != 6:
         ann += dt.timedelta(days=1)
     rows = on_annual_holdback(ann)
+    assert rows[2].extended_to == dt.date(2026, 4, 7)
     assert all("no holiday extension applied" not in r.basis for r in rows)
 
 
@@ -78,5 +79,41 @@ def test_blank_name_rejected_and_normal_name_ok(tmp_path, capsys):
 
 
 def test_python_dash_m():
-    r = subprocess.run([sys.executable, "-m", "holdbackcalc", "--help"], capture_output=True)
+    import os, pathlib
+    env = {**os.environ, "PYTHONPATH": str(pathlib.Path(__file__).parent.parent / "src")}
+    r = subprocess.run([sys.executable, "-m", "holdbackcalc", "--help"], capture_output=True, env=env)
     assert r.returncode == 0
+
+
+def test_mb_release_row_takes_extension_and_names_it():
+    import json, io, contextlib
+    row = mb_lien(dt.date(2026, 10, 27))[1]
+    assert row.hard is False and row.extended_to == dt.date(2026, 12, 28)
+    assert row.extension_basis and "extended date" in row.basis
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        main(["--json", "mb-lien", "2026-10-27"])
+    assert '"extended_to": "2026-12-28"' in buf.getvalue().replace('":"', '": "')
+
+
+def test_on_and_bc_release_wording():
+    assert "extended date" in on_holdback_release(dt.date(2026, 10, 27))[0].basis
+    assert "26(8)" in on_holdback_release(dt.date(2026, 10, 27))[1].basis
+    assert "not computed" in bc_lien(dt.date(2026, 1, 1))[1].basis
+
+
+@pytest.mark.parametrize("bad", ["20260102", "2026-W02-1", "2026-1-5"])
+def test_anchor_date_must_be_strict(bad):
+    with pytest.raises(SystemExit) as e:
+        main(["mb-lien", bad])
+    assert e.value.code == 2
+    assert main(["mb-lien", "2026-01-05"]) in (0, None)
+
+
+def test_ics_slug_colliding_labels_get_distinct_uids():
+    from holdbackcalc.calc import Deadline
+    d = dt.date(2026, 1, 5)
+    ics = to_ics([Deadline("Pay Now", d, "b", 1), Deadline("pay now!", d, "b", 1)], cmd="x", anchor=d)
+    uids = [l for l in ics.split("\r\n") if l.startswith("UID:")]
+    assert len(set(uids)) == 2
+    assert uids[0] == "UID:holdbackcalc-x-2026-01-05-2026-01-05-pay-now@calas"

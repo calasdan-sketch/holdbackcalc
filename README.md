@@ -109,7 +109,7 @@ holdbackcalc amount MB 10000      # holdback 750.00, net payable 9250.00
 | Manitoba | 7.5% | The Builders' Liens Act s. 24(1) |
 | British Columbia | 10% | Builders Lien Act s. 4(1) |
 
-Amounts may use thousands commas (`1,234.56`) and one leading `$`; anything else (`10,5`, `1_000`, `1e3`) exits `2`. Enter the draw **before tax**; tax is not computed. Rounding: the draw is rounded half-up to the cent, the holdback is then computed from that rounded draw (half-up), and net = draw minus holdback, so the three always add up. Draws of 1e15 or more are refused (exit `2`). This is the statutory holdback on the amount you enter, nothing more: in BC the holdback is 10% of the greater of the value supplied and the payment made, so enter the larger figure. **Alberta and Saskatchewan are refused** (exit `2`, "holdback % not encoded — see what-we-dont-encode") because we have not yet verified their rates from the official text.
+Amounts may use thousands commas (`1,234.56`) and one leading `$`; anything else (`10,5`, `1_000`, `1e3`, `.5`, `5.`) exits `2`; digits are required on both sides of a decimal point. Enter the draw **before tax**; tax is not computed. Rounding: the draw is rounded half-up to the cent, the holdback is then computed from that rounded draw (half-up), and net = draw minus holdback, so the three always add up. Draws of 1e15 or more are refused (exit `2`). This is the statutory holdback on the amount you enter, nothing more: in BC the holdback is 10% of the greater of the value supplied and the payment made, so enter the larger figure. **Alberta and Saskatchewan are refused** (exit `2`, "holdback % not encoded — see what-we-dont-encode") because we have not yet verified their rates from the official text.
 
 ## Usage notes
 
@@ -239,7 +239,7 @@ These were checked against official text in October 2026 and **could not be conf
 
 - All offsets are **calendar days** from the anchor date you pass in. The deadline column is always the raw statutory date; it is never moved.
 - Manitoba clocks run from when the invoice is **given**. Deemed service by mail is not encoded - check the Act. Pass the date it was actually given.
-- Release dates (MB 7.5% holdback "earliest release", BC "holdback period ends", ON "lien period expires") are the last day a lien can still be registered or preserved, so release no earlier than the following day.
+- Release dates (MB 7.5% holdback "earliest release", BC "holdback period ends", ON "lien period expires") are the last day a lien can still be registered or preserved, so release no earlier than the following day. If the printed MB or ON date falls on a holiday, the row also shows an "extended to" date and release is no earlier than the day after that. BC holiday extension is not computed: check it yourself.
 - Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the earlier date shown is the safe one. The ON holdback and annual-holdback payment dates are likewise counted from raw dates; if one lands on a holiday the extension shown may apply, but paying by the printed date is safe.
 - Manitoba `mb-invoice` and `mb-sub-payment` print a banner (`applies` in `--json`) that prompt payment covers contracts entered into on or after April 1, 2025.
 - Deadlines that depend on a later event (e.g. pass-down timing) print as reminders with no date unless you supply the trigger.

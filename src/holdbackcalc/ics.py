@@ -42,10 +42,14 @@ def _fold(line: str) -> str:
     return "\r\n".join(out)
 
 
+def _slug(label: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
+
+
 def _uid(cmd: str, anchor: Optional[dt.date], name: str, label: str, date: dt.date, seq: int = 1) -> str:
     """Stable per schedule: same command+anchor(+name) re-imports in place, others never collide.
     No row index, so filtering rows (--due-within) never changes a surviving row's UID."""
-    safe = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
+    safe = _slug(label)
     tag = f"-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:8]}" if name else ""
     return f"holdbackcalc-{cmd}-{anchor.isoformat() if anchor else 'x'}-{date.isoformat()}-{safe}{f'-{seq}' if seq > 1 else ''}{tag}@calas"
 
@@ -65,11 +69,12 @@ def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc", cm
         "CALSCALE:GREGORIAN",
         f"X-WR-CALNAME:{_escape(f'[{name}] {calendar_name}' if name else calendar_name)}",
     ]
-    seen: dict = {}   # (date, label) -> times seen; keeps UIDs independent of --due-within filtering
+    seen: dict = {}   # (date, slug) -> times seen; keeps UIDs independent of --due-within filtering
     for d in schedule:
         if d.date is None:
             continue
-        seq = seen[(d.date, d.label)] = seen.get((d.date, d.label), 0) + 1
+        key = (d.date, _slug(d.label))
+        seq = seen[key] = seen.get(key, 0) + 1
         summary = d.label if d.hard else f"{d.label} (reminder)"
         if name:
             summary = f"[{name}] {summary}"

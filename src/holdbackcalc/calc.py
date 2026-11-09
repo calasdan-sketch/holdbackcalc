@@ -21,6 +21,9 @@ class Deadline:
     # province's interpretation statute may extend the time limit to. ``date`` never moves.
     extended_to: Optional[dt.date] = None
     extension_basis: str = ""
+    # A non-hard row that still depends on a dated, extendable deadline (e.g. a release that
+    # follows a lien date) takes that date's holiday extension too.
+    follows_extendable: bool = False
 
     def as_dict(self):
         return {"label": self.label, "date": self.date.isoformat() if self.date else None,
@@ -28,6 +31,9 @@ class Deadline:
                 "extended_to": self.extended_to.isoformat() if self.extended_to else None,
                 "extension_basis": self.extension_basis or None}
 
+
+REL = ("release no earlier than the day after the printed date, or the day after its "
+       "extended date if the extension applies")
 
 THANKSGIVING_CAUTION = ("may be Thanksgiving Day (holiday not encoded - confirm; "
                         "may extend to next business day)")
@@ -38,7 +44,7 @@ def _extend(province: str, schedule: List[Deadline]) -> List[Deadline]:
     flag (without moving anything) a raw or extended date on the second Monday of October."""
     out = []
     for d in schedule:
-        nxt = H.next_business_day(province, d.date) if (d.hard and d.date) else d.date
+        nxt = H.next_business_day(province, d.date) if ((d.hard or d.follows_extendable) and d.date) else d.date
         if nxt != d.date:
             d = replace(d, extended_to=nxt, extension_basis=H.BASIS[province])
         if d.hard and d.date and H.thanksgiving(d.date.year) in (d.date, d.extended_to):
@@ -92,9 +98,10 @@ def on_holdback_release(event: dt.date) -> List[Deadline]:
     return _extend("ON", [
         Deadline("lien period expires", _d(event, R.ON_LIEN_PRESERVE_DAYS),
                  f"{R.ON_LIEN_PRESERVE_DAYS}-day preservation period; a lien can still be preserved "
-                 "on the printed date - release no earlier than the following day", 60),
+                 f"on the printed date - {REL}", 60),
         Deadline("owner must pay contractor (holdback)",
                  _d(event, R.ON_OWNER_PAYMENT_TOTAL_DAYS),
+                 "s. 26(8) para 1: owner pays not later than 14 days after the liens have expired; "
                  "lien period (60) + owner has 14 days to pay after expiry — up to 74 days "
                  "from the event with no preserved lien; counted from the raw dates; if this lands "
                  "on a holiday the extension shown may apply, but paying by the printed date is safe", 74),
@@ -166,7 +173,7 @@ def mb_lien(substantial: dt.date) -> List[Deadline]:
         Deadline("earliest 7.5% holdback release", _d(substantial, R.MB_HOLDBACK_RETAIN_DAYS),
                  "s. 24(1): holdback retained at least 60 days after substantial "
                  "performance, completion or abandonment. A lien can still be registered on "
-                 "the printed date - release no earlier than the following day", 60, hard=False),
+                 f"the printed date - {REL}", 60, hard=False, follows_extendable=True),
         Deadline("registered lien lapses", None,
                  "s. 49(2): 2 years after registration unless an action is started and a "
                  "pending litigation order registered", 0, hard=False),
@@ -211,7 +218,8 @@ def bc_lien(trigger: dt.date) -> List[Deadline]:
                  "s. 8(1)-(2), (4): holdback period expires at the end of 55 days after the same "
                  "event; payment after that discharges liens unless a claim is filed. A lien "
                  "can still be filed on the printed date - release no earlier than the "
-                 "following day", 55, hard=False),
+                 "following day. BC holiday extension is not computed; if the printed date "
+                 "or the next day is a holiday, check the extension yourself", 55, hard=False),
     ]
 
 

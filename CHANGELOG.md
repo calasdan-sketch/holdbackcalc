@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- MB `earliest 7.5% holdback release` now shows the holiday-extended date (`extended_to`) of the printed date; the ON release wording names the extension; BC says plainly that its holiday extension is not computed. Calendar duplicate-UID counter now keys on the slugged label (existing UIDs unchanged).
 - `holdbackcalc --help` crashed with a `TypeError` (unescaped `%` in the `on-holdback` help). Every subcommand's `-h` is now tested.
 - `amount`: the draw is rounded half-up to the cent first, the holdback comes from that rounded draw, and net = draw minus holdback, so text and `--json` always foot; `-0` no longer prints `-0.00`. `holdback_amount()` now returns `(draw, holdback, net)`.
 - Clean exit `2` (no traceback) for draws of 1e15 or more, dates that overflow year 9999, an unwritable `--ics` path, and `--ics` with `what-we-dont-encode`.
@@ -10,7 +11,10 @@
 ### Changed
 - Calendar (`--ics`) event IDs no longer include a row number, so they stay the same under `--due-within`. The ID format changed: a calendar imported from an earlier version may show duplicates once.
 - Ontario `on-lien` "perfect lien by" row now says in its output that it counts from the raw preservation date (earlier date is the safe one). `on-holdback` and `on-annual` rows no longer say "no holiday extension applied" (which contradicted the "may extend to" column); they say the extension shown may apply but paying by the printed date is safe.
-- Money arguments are parsed strictly: only `10000`, `10000.50`, `1,234.56` (proper thousands groups) and an optional leading `$` are accepted. `10,5`, `1_000`, `1e3`, `1000,` now exit `2`.
+- Money arguments are parsed strictly: only `10000`, `10000.50`, `1,234.56` (proper thousands groups) and an optional leading `$` are accepted. `10,5`, `1_000`, `1e3`, `1000,`, `.5`, `5.` now exit `2` (digits are required on both sides of the decimal point).
+- Anchor dates must be strictly `YYYY-MM-DD` (`20260102`, `2026-W02-1` exit `2` on every Python version).
+- Ontario `on-holdback` owner-payment row (event + 74) now cites Construction Act s. 26(8) para 1 (text read at ontario.ca).
+- `pytest` finds `src` without an install (`pythonpath` in pyproject.toml).
 - `--name` has whitespace and control characters collapsed to single spaces; a blank `--name` exits `2`. Control characters are also stripped from all calendar text.
 
 ### Added
