@@ -107,9 +107,30 @@ holdbackcalc amount MB 10000      # holdback 750.00, net payable 9250.00
 | Manitoba | 7.5% | The Builders' Liens Act s. 24(1) |
 | British Columbia | 10% | Builders Lien Act s. 4(1) |
 
-Enter the draw **before tax**; tax is not computed. Amounts are rounded half-up to the cent. This is the statutory holdback on the amount you enter, nothing more: in BC the holdback is 10% of the greater of the value supplied and the payment made, so enter the larger figure. **Alberta and Saskatchewan are refused** (exit `2`, "holdback % not encoded — see what-we-dont-encode") because we have not yet verified their rates from the official text. `--json` works here too.
+Enter the draw **before tax**; tax is not computed. Rounding: the draw is rounded half-up to the cent, the holdback is then computed from that rounded draw (half-up), and net = draw minus holdback, so the three always add up. Draws of 1e15 or more are refused (exit `2`). This is the statutory holdback on the amount you enter, nothing more: in BC the holdback is 10% of the greater of the value supplied and the payment made, so enter the larger figure. **Alberta and Saskatchewan are refused** (exit `2`, "holdback % not encoded — see what-we-dont-encode") because we have not yet verified their rates from the official text.
+
+## Usage notes
+
+**Flags go before the command.** `--json`, `--ics`, `--name`, `--alarm-days`, `--due-within` and `--today` must come before the command name (after it, argparse rejects them):
+
+```bash
+holdbackcalc --json amount MB 10000
+holdbackcalc --json ab-invoice 2026-01-01
+```
 
 `--json` gives a machine-readable schedule for automation.
+
+**Which date do I enter?** The date the invoice, payment or notice was actually received (or given, for the Manitoba invoice and the Ontario/BC trigger events): `ab-invoice`/`on-invoice`/`sk-invoice` the date the proper invoice was received; `mb-invoice` the date it was given; `*-sub-payment` and `mb-sub-payment` the date the payment was received; `on-lien`/`on-holdback`/`mb-lien`/`bc-lien` the trigger event date named in each command's `-h`; `on-annual` the contract anniversary. Deemed receipt by mail or courier is not handled in any province: enter the date actually or deemed received.
+
+**Exit codes.**
+
+| Code | Meaning |
+|---|---|
+| `0` | normal output, or nothing due within the `--due-within` window |
+| `1` | something is due within the `--due-within` window |
+| `2` | usage or input error (bad date, huge amount, unwritable `--ics` file, refused option) |
+
+Do not let a scheduler treat `1` as a failure: it means "alert".
 
 ## Calendar export
 
@@ -117,6 +138,16 @@ Enter the draw **before tax**; tax is not computed. Amounts are rounded half-up 
 
 ```bash
 holdbackcalc --ics lien.ics on-lien 2026-01-01
+```
+
+Optional flags, also before the command:
+
+- `--name TEXT` prefixes each event title with `[TEXT] `, adds it to the calendar name and to each event ID, so two projects with the same dates stay separate. Event IDs also include the command and anchor date, so re-importing the same schedule updates the events in place, and different anchor dates never collide.
+- `--alarm-days N` (repeatable, N >= 0) adds a reminder N days before each event, e.g. `--alarm-days 7 --alarm-days 1`. Alarms only work if your calendar app honours them (VALARM); none are added by default.
+- `--name` and `--alarm-days` without `--ics` exit `2`.
+
+```bash
+holdbackcalc --ics lien.ics --name "Elm St job" --alarm-days 7 on-lien 2026-01-01
 ```
 
 Each dated row becomes an all-day event whose description gives the rule and the not-legal-advice line. Rows with no date (unverified items, or reminders that depend on a later event) are **skipped**, never given a guessed date. Softer windows that do have a date are marked "(reminder)" in the event title.
@@ -130,7 +161,13 @@ holdbackcalc --due-within 7 mb-invoice 2026-01-01          # exit 1 if anything 
 holdbackcalc --today 2026-01-10 --due-within 7 mb-invoice 2026-01-01   # pin "today" (testing)
 ```
 
-It filters on the raw statutory date, never the holiday extension, so an alert never comes later than the deadline. Rows with no date are never "due". Works with `--json` and `--ics` too.
+It filters on the raw statutory date, never the holiday extension (the "may extend to" date is informational), so an alert never comes later than the deadline. Rows with no date are never "due". Works with `--json` and `--ics` too.
+
+Windows Task Scheduler equivalent of a daily cron line (run it as a daily task; exit `1` just means something is due):
+
+```
+schtasks /Create /SC DAILY /ST 08:00 /TN holdbackcalc-due /TR "holdbackcalc --due-within 7 mb-invoice 2026-01-01"
+```
 
 ## Holidays: "may extend to"
 
@@ -150,7 +187,7 @@ Extension applies to statutory time limits; contract deadlines may not extend.
 | Manitoba | The Interpretation Act, C.C.S.M. c. I80, s. 24(1); holidays s. 23 | Sundays, New Year's Day, Louis Riel Day (3rd Monday in Feb), Good Friday, Victoria Day, July 1, Labour Day, Orange Shirt Day (Sept 30), Remembrance Day, Christmas Day, Boxing Day, plus the s. 23(2) "falls on a Sunday" next-day rule |
 | Ontario | Legislation Act, 2006, s. 89(1); holidays s. 88 | Sundays, New Year's Day, Family Day (3rd Monday in Feb), Good Friday, Easter Monday, Victoria Day, Canada Day, Labour Day, Remembrance Day, Christmas Day, Boxing Day, plus the s. 88(3)–(5) substitutions |
 
-**Saturdays are not holidays** in any of the three lists, so a deadline on a Saturday is not extended. Dates for named days the Acts don't define come from official text: Victoria Day, Canada Day and Remembrance Day from the federal Holidays Act; Labour Day and September 30 from the federal Interpretation Act s. 35(1); Family Day from Alberta's Family Day Act and Ontario's Employment Standards Act, 2000. **Thanksgiving and proclaimed days are not encoded** (their dates are set by proclamation each year), so no extension is shown for them. Saskatchewan and BC deadlines get no holiday handling.
+**Saturdays are not holidays** in any of the three lists, so a deadline on a Saturday is not extended. Dates for named days the Acts don't define come from official text: Victoria Day, Canada Day and Remembrance Day from the federal Holidays Act; Labour Day and September 30 from the federal Interpretation Act s. 35(1); Family Day from Alberta's Family Day Act and Ontario's Employment Standards Act, 2000. **Thanksgiving and proclaimed days are not encoded** (their dates are set by proclamation each year), so no extension is shown for them. Saskatchewan and BC deadlines get no holiday handling, and a Saturday or Sunday deadline there is not moved. **Thanksgiving caution:** when an AB/MB/ON deadline (or its "may extend to" date) lands on the second Monday of October, the row's basis text says it may be Thanksgiving Day and to confirm; the date is not moved.
 
 ## What it does NOT encode
 
@@ -169,8 +206,14 @@ $ holdbackcalc what-we-dont-encode
   - BC: Construction Prompt Payment Act, SBC 2025, c. 24 - assented Nov 27, 2025 but not in force (BC Laws, current to Nov 3, 2026); its consequential amendments to the Builders Lien Act may change the 55-day holdback period once in force
   - BC: which trigger date applies to you (certificate of completion vs. completion, abandonment or termination - s. 8 and s. 20) - you choose the date you enter
   - SK/BC: holiday extensions under their Interpretation Acts (deadlines are raw calendar days)
-  - AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute text) - no 'may extend to' is shown for them
+  - AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute text) - no 'may extend to' is shown for them, only a caution note when a date lands on the second Monday of October
   - AB/MB/ON: extensions for days the filing office is closed (AB s. 22(2), MB s. 24(2), ON s. 89(2))
+  - ON: prompt-payment offsets (owner payment, notice of non-payment, pass-down) not encoded - on-invoice gives only the deficiency window
+  - BC: claim of lien lapse after filing not encoded
+  - MB: registered-lien lapse date not computed (no registration-date input)
+  - AB: lien registration periods not encoded
+  - All provinces: deemed service/receipt by mail or courier not handled - enter the date actually or deemed received
+  - ON sub-trade: own contract completion/abandonment can start the 60-day clock earlier
 ```
 
 These were checked against official text in October 2026 and **could not be confirmed**. A calculator that guesses a legal deadline is worse than no calculator.
@@ -191,7 +234,10 @@ These were checked against official text in October 2026 and **could not be conf
 ## Notes
 
 - All offsets are **calendar days** from the anchor date you pass in. The deadline column is always the raw statutory date; it is never moved.
-- Manitoba clocks run from when the invoice is **given**; a notice sent by registered mail is deemed given on the third day after mailing, excluding Saturdays and holidays (s. 126(2)). Pass the date it was actually given.
+- Manitoba clocks run from when the invoice is **given**. Deemed service by mail is not encoded - check the Act. Pass the date it was actually given.
+- Release dates (MB 7.5% holdback "earliest release", BC "holdback period ends", ON "lien period expires") are the last day a lien can still be registered or preserved, so release no earlier than the following day.
+- Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the earlier date shown is the safe one. The ON holdback and annual-holdback dates are likewise counted from raw dates with no holiday extension applied.
+- Manitoba `mb-invoice` and `mb-sub-payment` print a banner (`applies` in `--json`) that prompt payment covers contracts entered into on or after April 1, 2025.
 - Deadlines that depend on a later event (e.g. pass-down timing) print as reminders with no date unless you supply the trigger.
 - Pair with `clearancewatch` for the coverage side of job compliance.
 

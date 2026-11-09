@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `holdbackcalc --help` crashed with a `TypeError` (unescaped `%` in the `on-holdback` help). Every subcommand's `-h` is now tested.
+- `amount`: the draw is rounded half-up to the cent first, the holdback comes from that rounded draw, and net = draw minus holdback, so text and `--json` always foot; `-0` no longer prints `-0.00`. `holdback_amount()` now returns `(draw, holdback, net)`.
+- Clean exit `2` (no traceback) for draws of 1e15 or more, dates that overflow year 9999, an unwritable `--ics` path, and `--ics` with `what-we-dont-encode`.
+
+### Added
+- `--name TEXT` (with `--ics`): prefixes event titles, calendar name and event IDs. Event IDs now include the command and anchor date, so different schedules no longer collide (existing imported events get new IDs once).
+- `--alarm-days N` (repeatable, with `--ics`): adds a VALARM N days before each event.
+- Caution note when an AB/MB/ON deadline (or its extension) lands on the second Monday of October (may be Thanksgiving; not encoded, date not moved).
+- Wording: release rows (MB 7.5%, BC holdback period, ON lien period) say a lien can still be filed on the printed date; ON "perfect lien by" and related rows say they count from raw dates.
+- Manitoba applicability banner on `mb-invoice` and `mb-sub-payment`.
+- Six more entries in `what-we-dont-encode`.
+
+### Docs
+- README: flag position, exit codes, Windows Task Scheduler example, raw-date and weekend caveats, which date to enter, rounding rule. Removed the Manitoba s. 126(2) mail-deeming line (no source cited in the code); now "not encoded - check the Act".
+
 ## [0.2.0] - 2026-11-07
 
 Calas Improvement Program, batch 2. Expert-panel pass: the README promises a schedule "you can

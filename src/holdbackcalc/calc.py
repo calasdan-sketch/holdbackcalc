@@ -29,13 +29,21 @@ class Deadline:
                 "extension_basis": self.extension_basis or None}
 
 
+THANKSGIVING_CAUTION = ("may be Thanksgiving Day (holiday not encoded - confirm; "
+                        "may extend to next business day)")
+
+
 def _extend(province: str, schedule: List[Deadline]) -> List[Deadline]:
-    """Mark hard, dated rows that land on a holiday with the date they may extend to."""
+    """Mark hard, dated rows that land on a holiday with the date they may extend to, and
+    flag (without moving anything) a raw or extended date on the second Monday of October."""
     out = []
     for d in schedule:
         nxt = H.next_business_day(province, d.date) if (d.hard and d.date) else d.date
-        out.append(replace(d, extended_to=nxt, extension_basis=H.BASIS[province])
-                   if nxt != d.date else d)
+        if nxt != d.date:
+            d = replace(d, extended_to=nxt, extension_basis=H.BASIS[province])
+        if d.hard and d.date and H.thanksgiving(d.date.year) in (d.date, d.extended_to):
+            d = replace(d, basis=f"{d.basis} - {THANKSGIVING_CAUTION}")
+        out.append(d)
     return out
 
 
@@ -82,11 +90,13 @@ def on_holdback_release(event: dt.date) -> List[Deadline]:
     """Ontario: 10% holdback after the lien period around an event expires."""
     return _extend("ON", [
         Deadline("lien period expires", _d(event, R.ON_LIEN_PRESERVE_DAYS),
-                 f"{R.ON_LIEN_PRESERVE_DAYS}-day preservation period", 60),
+                 f"{R.ON_LIEN_PRESERVE_DAYS}-day preservation period; a lien can still be preserved "
+                 "on the printed date - release no earlier than the following day", 60),
         Deadline("owner must pay contractor (holdback)",
                  _d(event, R.ON_OWNER_PAYMENT_TOTAL_DAYS),
                  "lien period (60) + owner has 14 days to pay after expiry — up to 74 days "
-                 "from the event with no preserved lien", 74),
+                 "from the event with no preserved lien; counted from the raw dates, no holiday "
+                 "extension applied", 74),
         Deadline("contractor passes down (if paid on the due date)",
                  _d(_d(event, R.ON_OWNER_PAYMENT_TOTAL_DAYS), R.ON_PASS_DOWN_DAYS),
                  "14 days after receipt to pay downstream parties", 88, hard=False),
@@ -111,7 +121,8 @@ def on_annual_holdback(anniversary: dt.date) -> List[Deadline]:
         Deadline("earliest payment of accrued holdback", _d(notice, R.ON_ANNUAL_PAYMENT_MIN_DAYS),
                  "no earlier than 60 days after publication", 74, hard=False),
         Deadline("latest payment of accrued holdback", _d(notice, R.ON_ANNUAL_PAYMENT_MAX_DAYS),
-                 "no later than 74 days after publication, provided no lien is preserved", 88),
+                 "no later than 74 days after publication, provided no lien is preserved; counted "
+                 "from the raw publication date, no holiday extension applied", 88),
         Deadline("contractor passes down (from payment)", None,
                  "14 days after receipt — add to whichever payment date applies", 0, hard=False),
     ])
@@ -152,7 +163,8 @@ def mb_lien(substantial: dt.date) -> List[Deadline]:
                  "(earlier if your own sub-contract/supply ended first)", 60),
         Deadline("earliest 7.5% holdback release", _d(substantial, R.MB_HOLDBACK_RETAIN_DAYS),
                  "s. 24(1): holdback retained at least 60 days after substantial "
-                 "performance, completion or abandonment", 60, hard=False),
+                 "performance, completion or abandonment. A lien can still be registered on "
+                 "the printed date - release no earlier than the following day", 60, hard=False),
         Deadline("registered lien lapses", None,
                  "s. 49(2): 2 years after registration unless an action is started and a "
                  "pending litigation order registered", 0, hard=False),
@@ -195,7 +207,9 @@ def bc_lien(trigger: dt.date) -> List[Deadline]:
         Deadline("holdback period ends (10% holdback may then be paid)",
                  _d(trigger, R.BC_HOLDBACK_PERIOD_DAYS),
                  "s. 8(1)-(2), (4): holdback period expires at the end of 55 days after the same "
-                 "event; payment after that discharges liens unless a claim is filed", 55, hard=False),
+                 "event; payment after that discharges liens unless a claim is filed. A lien "
+                 "can still be filed on the printed date - release no earlier than the "
+                 "following day", 55, hard=False),
     ]
 
 
@@ -209,9 +223,11 @@ HOLDBACK_RATES = {  # province -> (rate, basis); only rates quoted from the Act 
 NOT_ENCODED_RATES = {"AB": "Alberta", "SK": "Saskatchewan"}
 
 
-def holdback_amount(province: str, draw: Decimal) -> Tuple[Decimal, Decimal]:
-    """(holdback, net payable) on a pre-tax draw, rounded half-up to the cent.
-    Raises ValueError for a province whose rate is not encoded, or a negative draw."""
+def holdback_amount(province: str, draw: Decimal) -> Tuple[Decimal, Decimal, Decimal]:
+    """(draw, holdback, net payable) on a pre-tax draw. The draw is rounded half-up to the cent
+    first, the holdback is computed from that rounded draw (half-up), and net = draw - holdback,
+    so the three always foot. Raises ValueError for a province whose rate is not encoded, or a
+    negative draw."""
     p = province.upper()
     if p in NOT_ENCODED_RATES:
         raise ValueError(f"{NOT_ENCODED_RATES[p]} holdback % not encoded — see what-we-dont-encode")
@@ -219,5 +235,7 @@ def holdback_amount(province: str, draw: Decimal) -> Tuple[Decimal, Decimal]:
         raise ValueError(f"no holdback rate for {province!r} (encoded: {', '.join(HOLDBACK_RATES)})")
     if draw < 0:
         raise ValueError("draw must not be negative")
-    holdback = (draw * HOLDBACK_RATES[p][0]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return holdback, (draw - holdback).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    cent = Decimal("0.01")
+    draw_q = draw.quantize(cent, rounding=ROUND_HALF_UP) + 0   # + 0 turns a "-0.00" into "0.00"
+    holdback = (draw_q * HOLDBACK_RATES[p][0]).quantize(cent, rounding=ROUND_HALF_UP)
+    return draw_q, holdback, draw_q - holdback

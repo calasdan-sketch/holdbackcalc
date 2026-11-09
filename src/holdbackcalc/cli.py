@@ -26,11 +26,15 @@ from .calc import (
     sk_invoice,
     sk_sub_payment,
 )
-from .rules import SK_PROMPT_PAYMENT_START, SOURCES, UNVERIFIED
+from .rules import MB_PROMPT_PAYMENT_START, SK_PROMPT_PAYMENT_START, SOURCES, UNVERIFIED
 
 SK_APPLIES = (f"Saskatchewan prompt payment applies to contracts entered into on or after "
               f"{SK_PROMPT_PAYMENT_START} (Builders' Lien Act s. 105.1(3)) and their subcontracts.")
-APPLIES = {"sk-invoice": SK_APPLIES, "sk-sub-payment": SK_APPLIES}
+MB_APPLIES = (f"Manitoba prompt payment applies to contracts entered into on or after "
+              f"{MB_PROMPT_PAYMENT_START} (The Builders' Liens Act s. 80(1)).")
+APPLIES = {"sk-invoice": SK_APPLIES, "sk-sub-payment": SK_APPLIES,
+           "mb-invoice": MB_APPLIES, "mb-sub-payment": MB_APPLIES}
+MAX_DRAW = Decimal("999999999999999.99")
 
 
 def _date(text: str) -> dt.date:
@@ -57,23 +61,25 @@ def _money(text: str) -> Decimal:
         raise argparse.ArgumentTypeError(f"expected an amount like 10000 or 10000.00, got {text!r}")
     if not value.is_finite():
         raise argparse.ArgumentTypeError(f"expected a finite amount, got {text!r}")
+    if abs(value) > MAX_DRAW:
+        raise argparse.ArgumentTypeError(f"draw too large (max {MAX_DRAW:,})")
     return value
 
 
 def _amount(args) -> int:
     try:
-        holdback, net = holdback_amount(args.province, args.draw)
+        draw, holdback, net = holdback_amount(args.province, args.draw)
     except ValueError as e:
         print(f"holdbackcalc: {e}", file=sys.stderr)
         return 2
     rate, basis = HOLDBACK_RATES[args.province.upper()]
     note = "pre-tax draw; tax is not computed. Administrative arithmetic, not legal advice."
     if args.json:
-        print(json.dumps({"province": args.province.upper(), "draw": f"{args.draw:.2f}",
+        print(json.dumps({"province": args.province.upper(), "draw": str(draw),
                           "rate": str(rate), "holdback": str(holdback), "net": str(net),
                           "basis": basis, "note": note}, indent=2))
         return 0
-    print(f"draw (pre-tax)   {args.draw:>14.2f}")
+    print(f"draw (pre-tax)   {draw:>14.2f}")
     label = f"holdback {float(rate * 100):g}%"
     print(f"{label:<17}{holdback:>14.2f}   {basis}")
     print(f"net payable      {net:>14.2f}")
@@ -82,6 +88,14 @@ def _amount(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    try:
+        return _main(argv)
+    except OverflowError:  # date arithmetic past year 9999
+        print("holdbackcalc: date out of range", file=sys.stderr)
+        return 2
+
+
+def _main(argv: list[str] | None) -> int:
     if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and choke on "→"
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
@@ -94,6 +108,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="machine-readable schedule")
     ap.add_argument("--ics", metavar="FILE", help="write the schedule as an .ics calendar file "
                      "instead of printing it (dateless reminder rows are skipped, never guessed)")
+    ap.add_argument("--name", metavar="TEXT", help="with --ics: label prefixed to each event title "
+                    "and kept in the event IDs, so schedules for different projects stay apart")
+    ap.add_argument("--alarm-days", metavar="N", type=_days, action="append",
+                    help="with --ics: add a reminder N days before each event (repeatable); "
+                         "needs a calendar app that honours VALARM")
     ap.add_argument("--due-within", metavar="N", type=_days,
                     help="cron mode: keep only deadlines dated from today to today+N days "
                          "(raw statutory dates); exit 1 if any, else 0")
@@ -110,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     onl = sub.add_parser("on-lien", help="Ontario: lien clock from the trigger event")
     onl.add_argument("trigger", type=_date, help="e.g. publication of substantial performance")
 
-    onh = sub.add_parser("on-holdback", help="Ontario: 10% holdback release schedule from an event")
+    onh = sub.add_parser("on-holdback", help="Ontario: 10%% holdback release schedule from an event")
     onh.add_argument("trigger", type=_date)
 
     oni = sub.add_parser("on-invoice", help="Ontario: proper-invoice deficiency window (2026 rules)")
@@ -146,10 +165,15 @@ def main(argv: list[str] | None = None) -> int:
 
     args = ap.parse_args(argv)
 
+    if not args.ics and (args.name or args.alarm_days):
+        print("holdbackcalc: --name and --alarm-days only apply with --ics", file=sys.stderr)
+        return 2
+    if args.ics and args.cmd in ("amount", "what-we-dont-encode"):
+        what = "an amount" if args.cmd == "amount" else "a list of rules"
+        print(f"holdbackcalc: --ics needs a dated schedule, not {what}", file=sys.stderr)
+        return 2
+
     if args.cmd == "amount":
-        if args.ics:
-            print("holdbackcalc: --ics needs a dated schedule, not an amount", file=sys.stderr)
-            return 2
         return _amount(args)
 
     if args.cmd == "what-we-dont-encode":
@@ -188,8 +212,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.ics:
         from .ics import to_ics
-        with open(args.ics, "w", encoding="utf-8", newline="") as f:
-            f.write(to_ics(table, calendar_name=f"holdbackcalc {args.cmd}"))
+        anchor = next(v for k, v in vars(args).items() if k != "today" and isinstance(v, dt.date))
+        text = to_ics(table, calendar_name=f"holdbackcalc {args.cmd}", cmd=args.cmd, anchor=anchor,
+                      name=(args.name or "").strip(), alarm_days=args.alarm_days or ())
+        try:
+            with open(args.ics, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+        except OSError as e:
+            print(f"holdbackcalc: cannot write {args.ics}: {e.strerror or e}", file=sys.stderr)
+            return 2
         print(f"wrote {args.ics}")
         return rc
 

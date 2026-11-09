@@ -97,6 +97,11 @@ def _nth_monday(year: int, month: int, n: int) -> dt.date:
     return first + dt.timedelta(days=(7 - first.weekday()) % 7 + 7 * (n - 1))
 
 
+def thanksgiving(year: int) -> dt.date:
+    """Second Monday of October. Used only to flag a caution; Thanksgiving is NOT encoded as a holiday."""
+    return _nth_monday(year, 10, 2)
+
+
 def _victoria_day(year: int) -> dt.date:
     d = D(year, 5, 24)
     return d - dt.timedelta(days=d.weekday())  # Monday on or before May 24 = before May 25

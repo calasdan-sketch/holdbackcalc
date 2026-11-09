@@ -84,8 +84,17 @@ UNVERIFIED = [
     "or termination - s. 8 and s. 20) - you choose the date you enter",
     "SK/BC: holiday extensions under their Interpretation Acts (deadlines are raw calendar days)",
     "AB/MB/ON holidays: Thanksgiving Day and any day fixed by proclamation (dates are not in statute "
-    "text) - no 'may extend to' is shown for them",
+    "text) - no 'may extend to' is shown for them, only a caution note when a date lands on the "
+    "second Monday of October",
     "AB/MB/ON: extensions for days the filing office is closed (AB s. 22(2), MB s. 24(2), ON s. 89(2))",
+    "ON: prompt-payment offsets (owner payment, notice of non-payment, pass-down) not encoded - "
+    "on-invoice gives only the deficiency window",
+    "BC: claim of lien lapse after filing not encoded",
+    "MB: registered-lien lapse date not computed (no registration-date input)",
+    "AB: lien registration periods not encoded",
+    "All provinces: deemed service/receipt by mail or courier not handled - enter the date actually "
+    "or deemed received",
+    "ON sub-trade: own contract completion/abandonment can start the 60-day clock earlier",
 ]
 
 SOURCES = {

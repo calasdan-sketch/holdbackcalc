@@ -14,8 +14,9 @@ calendar date with no time-of-day component in the source rules.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import re
-from typing import Iterable
+from typing import Iterable, Optional, Sequence
 
 from .calc import Deadline
 
@@ -40,22 +41,27 @@ def _fold(line: str) -> str:
     return "\r\n".join(out)
 
 
-def _uid(label: str, date: dt.date, seq: int) -> str:
+def _uid(cmd: str, anchor: Optional[dt.date], name: str, label: str, date: dt.date, seq: int) -> str:
+    """Stable per schedule: same command+anchor(+name) re-imports in place, others never collide."""
     safe = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
-    return f"holdbackcalc-{date.isoformat()}-{safe}-{seq}@calas"
+    tag = f"-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:8]}" if name else ""
+    return f"holdbackcalc-{cmd}-{anchor.isoformat() if anchor else 'x'}-{date.isoformat()}-{safe}-{seq}{tag}@calas"
 
 
-def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc") -> str:
+def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc", cmd: str = "",
+           anchor: Optional[dt.date] = None, name: str = "",
+           alarm_days: Sequence[int] = ()) -> str:
     """A schedule (the list a calc.* function returns) as an RFC 5545 VCALENDAR string.
     Rows with date=None (unverified items, or reminders with no fixed date) are skipped, never
-    guessed."""
+    guessed. ``name`` (optional) prefixes each SUMMARY, joins X-WR-CALNAME and the UID;
+    each ``alarm_days`` value adds a VALARM that many days before the event."""
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Calas Automations//holdbackcalc//EN",
         "CALSCALE:GREGORIAN",
-        f"X-WR-CALNAME:{_escape(calendar_name)}",
+        f"X-WR-CALNAME:{_escape(f'[{name}] {calendar_name}' if name else calendar_name)}",
     ]
     seq = 0
     for d in schedule:
@@ -63,6 +69,8 @@ def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc") ->
             continue
         seq += 1
         summary = d.label if d.hard else f"{d.label} (reminder)"
+        if name:
+            summary = f"[{name}] {summary}"
         # Escape each line separately, THEN join with the RFC 5545 literal "\n" line-break escape -
         # escaping the whole string first (as one call used to do) also escapes that intentional
         # backslash, turning a real line break into a literal "\n" shown in the calendar app.
@@ -74,13 +82,16 @@ def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc") ->
         desc = "\\n".join(_escape(n) for n in notes)
         lines += [
             "BEGIN:VEVENT",
-            f"UID:{_uid(d.label, d.date, seq)}",
+            f"UID:{_uid(cmd, anchor, name, d.label, d.date, seq)}",
             f"DTSTAMP:{now}",
             f"DTSTART;VALUE=DATE:{d.date.strftime('%Y%m%d')}",
             f"DTEND;VALUE=DATE:{(d.date + dt.timedelta(days=1)).strftime('%Y%m%d')}",
             f"SUMMARY:{_escape(summary)}",
             f"DESCRIPTION:{desc}",
-            "END:VEVENT",
         ]
+        for n in sorted(set(alarm_days)):
+            lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_escape(summary)}",
+                      f"TRIGGER:-P{n}D", "END:VALARM"]
+        lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "\r\n".join(_fold(l) for l in lines) + "\r\n"

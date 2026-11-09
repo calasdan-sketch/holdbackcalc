@@ -38,4 +38,4 @@ def test_bad_inputs(capsys):
 
 
 def test_half_up_rounding():
-    assert holdback_amount("MB", Decimal("0.10")) == (Decimal("0.01"), Decimal("0.09"))  # 0.0075 -> 0.01
+    assert holdback_amount("MB", Decimal("0.10")) == (Decimal("0.10"), Decimal("0.01"), Decimal("0.09"))  # 0.0075 -> 0.01
