@@ -45,8 +45,8 @@ def test_amount_rounds_draw_first(capsys):
 
 
 @pytest.mark.parametrize("argv,msg", [
-    (["amount", "ON", "1e30"], "too large"),
-    (["amount", "ON", "1e999999"], "too large"),
+    (["amount", "ON", "1" + "0" * 30], "too large"),
+    (["amount", "ON", "1" + "0" * 400], "too large"),
 ])
 def test_huge_amount_exit_2(capsys, argv, msg):
     with pytest.raises(SystemExit) as e:

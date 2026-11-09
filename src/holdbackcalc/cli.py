@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 from decimal import Decimal, InvalidOperation
 from typing import List
@@ -34,6 +35,7 @@ MB_APPLIES = (f"Manitoba prompt payment applies to contracts entered into on or 
               f"{MB_PROMPT_PAYMENT_START} (The Builders' Liens Act s. 80(1)).")
 APPLIES = {"sk-invoice": SK_APPLIES, "sk-sub-payment": SK_APPLIES,
            "mb-invoice": MB_APPLIES, "mb-sub-payment": MB_APPLIES}
+_MONEY_RE = re.compile(r"^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$")
 MAX_DRAW = Decimal("999999999999999.99")
 
 
@@ -55,8 +57,12 @@ def _days(text: str) -> int:
 
 
 def _money(text: str) -> Decimal:
+    t = text.strip()
+    t = t[1:] if t.startswith("$") else t
     try:
-        value = Decimal(text.replace(",", ""))
+        if not _MONEY_RE.match(t):
+            raise InvalidOperation
+        value = Decimal(t.replace(",", ""))
     except InvalidOperation:
         raise argparse.ArgumentTypeError(f"expected an amount like 10000 or 10000.00, got {text!r}")
     if not value.is_finite():
@@ -165,6 +171,11 @@ def _main(argv: list[str] | None) -> int:
 
     args = ap.parse_args(argv)
 
+    if args.name is not None:
+        args.name = re.sub(r"[\s\x00-\x1f\x7f]+", " ", args.name).strip()
+        if not args.name:
+            print("holdbackcalc: --name must not be blank", file=sys.stderr)
+            return 2
     if not args.ics and (args.name or args.alarm_days):
         print("holdbackcalc: --name and --alarm-days only apply with --ics", file=sys.stderr)
         return 2
@@ -214,7 +225,7 @@ def _main(argv: list[str] | None) -> int:
         from .ics import to_ics
         anchor = next(v for k, v in vars(args).items() if k != "today" and isinstance(v, dt.date))
         text = to_ics(table, calendar_name=f"holdbackcalc {args.cmd}", cmd=args.cmd, anchor=anchor,
-                      name=(args.name or "").strip(), alarm_days=args.alarm_days or ())
+                      name=args.name or "", alarm_days=args.alarm_days or ())
         try:
             with open(args.ics, "w", encoding="utf-8", newline="") as f:
                 f.write(text)

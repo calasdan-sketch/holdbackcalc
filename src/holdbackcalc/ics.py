@@ -24,6 +24,7 @@ _FOLD_OCTETS = 75   # RFC 5545 3.1: lines SHOULD NOT exceed 75 octets (UTF-8 byt
 
 
 def _escape(text: str) -> str:
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text)   # no bare CR/VT; \n is escaped below
     return re.sub(r"([\\;,])", r"\\\1", text).replace("\n", "\\n")
 
 
@@ -41,11 +42,12 @@ def _fold(line: str) -> str:
     return "\r\n".join(out)
 
 
-def _uid(cmd: str, anchor: Optional[dt.date], name: str, label: str, date: dt.date, seq: int) -> str:
-    """Stable per schedule: same command+anchor(+name) re-imports in place, others never collide."""
+def _uid(cmd: str, anchor: Optional[dt.date], name: str, label: str, date: dt.date, seq: int = 1) -> str:
+    """Stable per schedule: same command+anchor(+name) re-imports in place, others never collide.
+    No row index, so filtering rows (--due-within) never changes a surviving row's UID."""
     safe = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
     tag = f"-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:8]}" if name else ""
-    return f"holdbackcalc-{cmd}-{anchor.isoformat() if anchor else 'x'}-{date.isoformat()}-{safe}-{seq}{tag}@calas"
+    return f"holdbackcalc-{cmd}-{anchor.isoformat() if anchor else 'x'}-{date.isoformat()}-{safe}{f'-{seq}' if seq > 1 else ''}{tag}@calas"
 
 
 def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc", cmd: str = "",
@@ -63,11 +65,11 @@ def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc", cm
         "CALSCALE:GREGORIAN",
         f"X-WR-CALNAME:{_escape(f'[{name}] {calendar_name}' if name else calendar_name)}",
     ]
-    seq = 0
+    seen: dict = {}   # (date, label) -> times seen; keeps UIDs independent of --due-within filtering
     for d in schedule:
         if d.date is None:
             continue
-        seq += 1
+        seq = seen[(d.date, d.label)] = seen.get((d.date, d.label), 0) + 1
         summary = d.label if d.hard else f"{d.label} (reminder)"
         if name:
             summary = f"[{name}] {summary}"

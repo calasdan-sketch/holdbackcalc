@@ -10,6 +10,8 @@
 pip install holdbackcalc
 ```
 
+If pip's Scripts folder is not on your PATH (common on Windows), `python -m holdbackcalc ...` works the same as `holdbackcalc ...`.
+
 ## Alberta
 
 ```bash
@@ -107,7 +109,7 @@ holdbackcalc amount MB 10000      # holdback 750.00, net payable 9250.00
 | Manitoba | 7.5% | The Builders' Liens Act s. 24(1) |
 | British Columbia | 10% | Builders Lien Act s. 4(1) |
 
-Enter the draw **before tax**; tax is not computed. Rounding: the draw is rounded half-up to the cent, the holdback is then computed from that rounded draw (half-up), and net = draw minus holdback, so the three always add up. Draws of 1e15 or more are refused (exit `2`). This is the statutory holdback on the amount you enter, nothing more: in BC the holdback is 10% of the greater of the value supplied and the payment made, so enter the larger figure. **Alberta and Saskatchewan are refused** (exit `2`, "holdback % not encoded — see what-we-dont-encode") because we have not yet verified their rates from the official text.
+Amounts may use thousands commas (`1,234.56`) and one leading `$`; anything else (`10,5`, `1_000`, `1e3`) exits `2`. Enter the draw **before tax**; tax is not computed. Rounding: the draw is rounded half-up to the cent, the holdback is then computed from that rounded draw (half-up), and net = draw minus holdback, so the three always add up. Draws of 1e15 or more are refused (exit `2`). This is the statutory holdback on the amount you enter, nothing more: in BC the holdback is 10% of the greater of the value supplied and the payment made, so enter the larger figure. **Alberta and Saskatchewan are refused** (exit `2`, "holdback % not encoded — see what-we-dont-encode") because we have not yet verified their rates from the official text.
 
 ## Usage notes
 
@@ -163,11 +165,13 @@ holdbackcalc --today 2026-01-10 --due-within 7 mb-invoice 2026-01-01   # pin "to
 
 It filters on the raw statutory date, never the holiday extension (the "may extend to" date is informational), so an alert never comes later than the deadline. Rows with no date are never "due". Works with `--json` and `--ics` too.
 
-Windows Task Scheduler equivalent of a daily cron line (run it as a daily task; exit `1` just means something is due):
+Windows Task Scheduler equivalent of a daily cron line:
 
 ```
-schtasks /Create /SC DAILY /ST 08:00 /TN holdbackcalc-due /TR "holdbackcalc --due-within 7 mb-invoice 2026-01-01"
+schtasks /Create /SC DAILY /ST 08:00 /TN holdbackcalc-due /TR "cmd /c python -m holdbackcalc --due-within 7 mb-invoice 2026-01-01 > %USERPROFILE%\holdback-due.txt"
 ```
+
+holdbackcalc only prints and sets exit code `1` when something is due. It never emails, notifies or pops up anything, so open the output file yourself or wire the exit code to your own alert. Each task covers one anchor date (one task per invoice or project), and it keeps running after the dates pass until you delete it: `schtasks /Delete /TN holdbackcalc-due`.
 
 ## Holidays: "may extend to"
 
@@ -236,7 +240,7 @@ These were checked against official text in October 2026 and **could not be conf
 - All offsets are **calendar days** from the anchor date you pass in. The deadline column is always the raw statutory date; it is never moved.
 - Manitoba clocks run from when the invoice is **given**. Deemed service by mail is not encoded - check the Act. Pass the date it was actually given.
 - Release dates (MB 7.5% holdback "earliest release", BC "holdback period ends", ON "lien period expires") are the last day a lien can still be registered or preserved, so release no earlier than the following day.
-- Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the earlier date shown is the safe one. The ON holdback and annual-holdback dates are likewise counted from raw dates with no holiday extension applied.
+- Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the earlier date shown is the safe one. The ON holdback and annual-holdback payment dates are likewise counted from raw dates; if one lands on a holiday the extension shown may apply, but paying by the printed date is safe.
 - Manitoba `mb-invoice` and `mb-sub-payment` print a banner (`applies` in `--json`) that prompt payment covers contracts entered into on or after April 1, 2025.
 - Deadlines that depend on a later event (e.g. pass-down timing) print as reminders with no date unless you supply the trigger.
 - Pair with `clearancewatch` for the coverage side of job compliance.

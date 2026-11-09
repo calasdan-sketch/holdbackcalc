@@ -82,7 +82,8 @@ def on_lien(last_supply: dt.date) -> List[Deadline]:
         Deadline("perfect lien by (commence action)",
                  _d(preserve, R.ON_LIEN_PERFECT_DAYS),
                  f"{R.ON_LIEN_PERFECT_DAYS} days to commence the action, running from the last "
-                 "day the lien could have been preserved", 150),
+                 "day the lien could have been preserved; counted from the raw preservation "
+                 "date - if preservation was extended, the earlier date is the safe one", 150),
     ])
 
 
@@ -95,8 +96,8 @@ def on_holdback_release(event: dt.date) -> List[Deadline]:
         Deadline("owner must pay contractor (holdback)",
                  _d(event, R.ON_OWNER_PAYMENT_TOTAL_DAYS),
                  "lien period (60) + owner has 14 days to pay after expiry — up to 74 days "
-                 "from the event with no preserved lien; counted from the raw dates, no holiday "
-                 "extension applied", 74),
+                 "from the event with no preserved lien; counted from the raw dates; if this lands "
+                 "on a holiday the extension shown may apply, but paying by the printed date is safe", 74),
         Deadline("contractor passes down (if paid on the due date)",
                  _d(_d(event, R.ON_OWNER_PAYMENT_TOTAL_DAYS), R.ON_PASS_DOWN_DAYS),
                  "14 days after receipt to pay downstream parties", 88, hard=False),
@@ -122,7 +123,8 @@ def on_annual_holdback(anniversary: dt.date) -> List[Deadline]:
                  "no earlier than 60 days after publication", 74, hard=False),
         Deadline("latest payment of accrued holdback", _d(notice, R.ON_ANNUAL_PAYMENT_MAX_DAYS),
                  "no later than 74 days after publication, provided no lien is preserved; counted "
-                 "from the raw publication date, no holiday extension applied", 88),
+                 "from the raw publication date; if this lands on a holiday the extension shown "
+                 "may apply, but paying by the printed date is safe", 88),
         Deadline("contractor passes down (from payment)", None,
                  "14 days after receipt — add to whichever payment date applies", 0, hard=False),
     ])
