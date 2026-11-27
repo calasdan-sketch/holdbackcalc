@@ -10,7 +10,7 @@ def test_ab_invoice_json(capsys):
     assert main(["--json", "ab-invoice", "2026-01-01"]) == 0
     data = json.loads(capsys.readouterr().out)
     labels = [d["label"] for d in data["schedule"]]
-    assert any("payment due" in l for l in labels)
+    assert any("payment due" in label for label in labels)
     assert data["note"].startswith("administrative")
 
 

@@ -83,7 +83,8 @@ def _uids(text):
 def test_uids_by_anchor_and_name():
     from holdbackcalc.calc import on_lien
     a1, a2 = dt.date(2026, 1, 1), dt.date(2026, 1, 2)
-    t = lambda a, **k: to_ics(on_lien(a), cmd="on-lien", anchor=a, **k)
+    def t(a, **k):
+        return to_ics(on_lien(a), cmd="on-lien", anchor=a, **k)
     assert _uids(t(a1)).isdisjoint(_uids(t(a2)))
     assert _uids(t(a1)) == _uids(t(a1))
     assert _uids(t(a1, name="A")).isdisjoint(_uids(t(a1, name="B")))

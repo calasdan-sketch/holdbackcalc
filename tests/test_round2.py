@@ -42,7 +42,7 @@ def test_money_accepts_wellformed(ok, capsys):
 
 
 def _uids(path):
-    return [l[4:] for l in open(path, encoding="utf-8", newline="").read().split("\r\n") if l.startswith("UID:")]
+    return [line[4:] for line in open(path, encoding="utf-8", newline="").read().split("\r\n") if line.startswith("UID:")]
 
 
 def test_uids_stable_across_due_within(tmp_path):
@@ -59,7 +59,7 @@ def test_uids_unique_for_duplicate_label_and_date():
     from holdbackcalc.calc import Deadline
     d = Deadline("x", dt.date(2026, 1, 1), "b", 1)
     text = to_ics([d, d], cmd="c")
-    uids = [l for l in text.split("\r\n") if l.startswith("UID:")]
+    uids = [line for line in text.split("\r\n") if line.startswith("UID:")]
     assert len(set(uids)) == 2
 
 
@@ -79,14 +79,16 @@ def test_blank_name_rejected_and_normal_name_ok(tmp_path, capsys):
 
 
 def test_python_dash_m():
-    import os, pathlib
+    import os
+    import pathlib
     env = {**os.environ, "PYTHONPATH": str(pathlib.Path(__file__).parent.parent / "src")}
     r = subprocess.run([sys.executable, "-m", "holdbackcalc", "--help"], capture_output=True, env=env)
     assert r.returncode == 0
 
 
 def test_mb_release_row_takes_extension_and_names_it():
-    import json, io, contextlib
+    import io
+    import contextlib
     row = mb_lien(dt.date(2026, 10, 27))[1]
     assert row.hard is False and row.extended_to == dt.date(2026, 12, 28)
     assert row.extension_basis and "extended date" in row.basis
@@ -114,7 +116,7 @@ def test_ics_slug_colliding_labels_get_distinct_uids():
     from holdbackcalc.calc import Deadline
     d = dt.date(2026, 1, 5)
     ics = to_ics([Deadline("Pay Now", d, "b", 1), Deadline("pay now!", d, "b", 1)], cmd="x", anchor=d)
-    uids = [l for l in ics.split("\r\n") if l.startswith("UID:")]
+    uids = [line for line in ics.split("\r\n") if line.startswith("UID:")]
     assert len(set(uids)) == 2
     assert uids[0] == "UID:holdbackcalc-x-2026-01-05-2026-01-05-pay-now@calas"
 

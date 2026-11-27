@@ -7,11 +7,9 @@ import json
 import re
 import sys
 from decimal import Decimal, InvalidOperation
-from typing import List
 
 from . import __version__
 from .calc import (
-    Deadline,
     ab_invoice,
     ab_sub_payment,
     bc_lien,

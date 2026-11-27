@@ -101,4 +101,4 @@ def to_ics(schedule: Iterable[Deadline], calendar_name: str = "holdbackcalc", cm
                       f"TRIGGER:-P{n}D", "END:VALARM"]
         lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
-    return "\r\n".join(_fold(l) for l in lines) + "\r\n"
+    return "\r\n".join(_fold(line) for line in lines) + "\r\n"
