@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.1] - 2026-11-27
 
 ### Fixed
 - MB `earliest 7.5% holdback release` now shows the holiday-extended date (`extended_to`) of the printed date; the ON release wording names the extension; BC says plainly that its holiday extension is not computed. Calendar duplicate-UID counter now keys on the slugged label (existing UIDs unchanged).
