@@ -1,16 +1,53 @@
-# holdbackcalc
+<!-- Image URLs are absolute on purpose: GitHub resolves relative paths, PyPI does not. -->
+![holdbackcalc: holdback and prompt-payment deadlines, verified rules only](https://raw.githubusercontent.com/calasdan-sketch/holdbackcalc/main/docs/brand/holdbackcalc-banner.png)
 
-**Prompt-payment and holdback deadlines for Alberta, British Columbia, Manitoba, Ontario and Saskatchewan construction work — verified rules only.** Give it an anchor date (invoice received, payment received, lien trigger event, contract anniversary); it gives back a dated schedule you can drop into a calendar or CI reminder.
-
-> **Not legal advice.** An administrative date calculator. Every constant was verified against official sources (October 2026; Saskatchewan, BC, holiday and holdback-amount rules November 2026) — and everything we could *not* verify is deliberately **not encoded**: run `holdbackcalc what-we-dont-encode` to see the holes.
-
-## Install
+**Prompt-payment and holdback deadlines for Alberta, British Columbia, Manitoba, Ontario and Saskatchewan construction work, verified rules only.** Give it an anchor date (invoice received, payment received, lien trigger event, contract anniversary); it gives back a dated schedule you can drop into a calendar or CI reminder.
 
 ```bash
 pip install holdbackcalc
 ```
 
+> **Not legal advice.** An administrative date calculator. Every constant was verified against official sources (October 2026; Saskatchewan, BC, holiday and holdback-amount rules November 2026), and everything we could *not* verify is deliberately **not encoded**: run `holdbackcalc what-we-dont-encode` to see the holes.
+
 If pip's Scripts folder is not on your PATH (common on Windows), `python -m holdbackcalc ...` works the same as `holdbackcalc ...`.
+
+```
+$ holdbackcalc mb-invoice 2026-01-01
+Manitoba prompt payment applies to contracts entered into on or after 2025-04-01 (The Builders' Liens Act s. 80(1)).
+
+notice of non-payment by (owner)                                2026-01-15  s. 90(2): owner disputing the invoice must give notice within 14 days
+payment due (owner → contractor)                                2026-01-29  s. 90(1): invoiced amount (or undisputed part) payable within 28 days
+subs paid in full if owner short-pays (contractor → sub)        2026-02-05  s. 93(1): 35 days after the proper invoice, unless the contractor gives its own notice of non-payment
+sub-subs paid in full if contractor short-pays (sub → sub-sub)  2026-02-12  s. 98(1): 42 days after the proper invoice, unless the sub gives notice of non-payment
+
+Administrative reminders, not legal advice — verify anything that matters.
+```
+
+*Real output from running the command above.*
+
+- **Dated schedules from one date.** Statutory offsets (notice, payment, pass-down, lien, holdback) as calendar days, with a "may extend to" date when a deadline lands on a holiday in AB, MB or ON.
+- **Calendar and cron friendly.** `--ics` writes an all-day-event calendar file; `--due-within N` exits `1` when something is due, so a scheduled job can alert you; `--json` is machine-readable.
+- **Honest about gaps.** Anything not verified from official text prints as blank, never as a guessed date.
+
+[![CI](https://github.com/calasdan-sketch/holdbackcalc/actions/workflows/ci.yml/badge.svg)](https://github.com/calasdan-sketch/holdbackcalc/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/holdbackcalc)](https://pypi.org/project/holdbackcalc/)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Python](https://img.shields.io/badge/python-%3E%3D3.9-blue)
+
+## Quickstart
+
+```bash
+holdbackcalc what-we-dont-encode   # read the limits first
+holdbackcalc --help                # every command, with examples
+holdbackcalc mb-invoice 2026-01-01
+```
+
+## Limits up front
+
+- Not legal advice; confirm with the Act, your lawyer or your lien-claim adviser.
+- Alberta holdback percentage and release, Saskatchewan lien periods and holdback, and BC prompt payment (not yet in force) are not encoded.
+- Deemed receipt by mail or courier is not handled; enter the date actually or deemed received.
+- Full list: [What it does NOT encode](#what-it-does-not-encode).
 
 ## Alberta
 
@@ -247,4 +284,8 @@ These were checked against official text in October 2026 and **could not be conf
 
 ## License
 
-MIT-style: use it, ship it, no warranty.
+MIT (see [LICENSE](./LICENSE)): use it, ship it, no warranty.
+
+---
+
+Made by Calas Automations (CAL-us). Need help? Call Cara 431-244-9026.

@@ -111,6 +111,12 @@ def _main(argv: list[str] | None) -> int:
         prog="holdbackcalc",
         description="Prompt-payment/holdback deadlines for AB, BC, MB, ON & SK construction work "
                     "(verified rules only; not legal advice).",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="examples (flags go before the command):\n"
+               "  holdbackcalc mb-invoice 2026-01-01\n"
+               "  holdbackcalc amount MB 10000\n"
+               "  holdbackcalc --ics lien.ics on-lien 2026-01-01\n"
+               "  holdbackcalc what-we-dont-encode",
     )
     ap.add_argument("--version", action="version", version=f"holdbackcalc {__version__}")
     ap.add_argument("--json", action="store_true", help="machine-readable schedule")

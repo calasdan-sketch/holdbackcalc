@@ -117,3 +117,9 @@ def test_ics_slug_colliding_labels_get_distinct_uids():
     uids = [l for l in ics.split("\r\n") if l.startswith("UID:")]
     assert len(set(uids)) == 2
     assert uids[0] == "UID:holdbackcalc-x-2026-01-05-2026-01-05-pay-now@calas"
+
+
+def test_help_shows_examples(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    assert "examples" in capsys.readouterr().out
