@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Ontario `on-annual`: the payment window was counted from the last day the notice could be published (anniversary + 14), not from the day it was published, and the row called the printed date "safe". An owner who published early saw a "latest payment" date up to 14 days too late. New `--published YYYY-MM-DD` counts the window from the real publication date (Construction Act s. 26(4), text read at ontario.ca 2026-12-18). Without it, the two window rows are labelled "if the notice is published on <date>", are no longer hard deadlines, and tell you to rerun with `--published`. A publication date after the 14-day deadline is flagged; one before the anniversary exits `2`.
+- `on-annual` no longer says it is only for contracts entered into on or after 2026-01-01. It now prints the Act's own rule: a contract entered into earlier is covered from its second anniversary after 2026-01-01 (s. 87.4(4)), and a prescribed owner may fix a different annual date (s. 26(10)-(11)).
+
+### Changed
+- `on_annual_holdback(anniversary, published=None)` in the Python API; the row labels carry the "if the notice is published on" suffix when `published` is not given, and calendar event IDs for those rows change with them.
+
 ## [0.2.1] - 2026-11-27
 
 ### Fixed

@@ -91,7 +91,7 @@ holdbackcalc mb-lien 2026-01-01           # substantial performance - lien + 7.5
 holdbackcalc on-lien 2026-01-01           # from the trigger event (e.g. publication of substantial performance)
 holdbackcalc on-holdback 2026-01-01       # 10% holdback schedule from the same event
 holdbackcalc on-invoice 2026-06-01        # proper-invoice deficiency window (2026 rules)
-holdbackcalc on-annual 2026-01-01         # annual holdback release, contracts â‰¥ Jan 1 2026
+holdbackcalc on-annual 2026-06-01 --published 2026-06-03   # annual holdback release, counted from the day the notice was published
 ```
 
 | Deadline | Rule |
@@ -101,7 +101,7 @@ holdbackcalc on-annual 2026-01-01         # annual holdback release, contracts â
 | owner must pay holdback: **event + 74 days** | lien period (60) + owner's 14 days to pay after expiry |
 | pass downstream: **payment + 14 days** | contractor/sub has 14 days after receipt |
 | deficiency notice: **invoice + 7 days** (2026) | otherwise the invoice is deemed proper |
-| annual notice: **anniversary + 14 days** (2026) | payment window opens at notice +60, closes at notice +74 |
+| annual notice: **anniversary + 14 days** (s. 26(3)) | payment window opens 60 days and closes 74 days after the day the notice is **published** (s. 26(4)); give it with `--published` |
 
 ## Saskatchewan
 
@@ -277,7 +277,7 @@ These were checked against official text in October 2026 and **could not be conf
 - All offsets are **calendar days** from the anchor date you pass in. The deadline column is always the raw statutory date; it is never moved.
 - Manitoba clocks run from when the invoice is **given**. Deemed service by mail is not encoded - check the Act. Pass the date it was actually given.
 - Release dates (MB 7.5% holdback "earliest release", BC "holdback period ends", ON "lien period expires") are the last day a lien can still be registered or preserved, so release no earlier than the following day. If the printed MB or ON date falls on a holiday, the row also shows an "extended to" date and release is no earlier than the day after that. BC holiday extension is not computed: check it yourself.
-- Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the earlier date shown is the safe one. The ON holdback and annual-holdback payment dates are likewise counted from raw dates; if one lands on a holiday the extension shown may apply, but paying by the printed date is safe.
+- Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the earlier date shown is the safe one. The ON holdback and annual-holdback payment dates are likewise counted from raw dates; if one lands on a holiday the extension shown may apply. `on-annual` counts its payment window from the `--published` date; without that flag the two window rows assume the last day the notice may be published, say so in their label, and are not deadlines.
 - Manitoba `mb-invoice` and `mb-sub-payment` print a banner (`applies` in `--json`) that prompt payment covers contracts entered into on or after April 1, 2025.
 - Deadlines that depend on a later event (e.g. pass-down timing) print as reminders with no date unless you supply the trigger.
 - Pair with `clearancewatch` for the coverage side of job compliance.

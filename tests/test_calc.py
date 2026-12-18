@@ -55,7 +55,7 @@ def test_on_invoice_deficiency_window():
 
 
 def test_on_annual_holdback_2026_rules():
-    table = on_annual_holdback(D(2026, 1, 1))
+    table = on_annual_holdback(D(2026, 1, 1), published=D(2026, 1, 15))
     notice = by_label(table, "publish annual-release notice by")
     assert notice.date == D(2026, 1, 15)                 # anniversary +14
     earliest = by_label(table, "earliest payment of accrued holdback")
