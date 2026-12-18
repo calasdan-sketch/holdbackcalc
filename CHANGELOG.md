@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.2] - 2026-12-18
 
 ### Fixed
 - Ontario `on-annual`: the payment window was counted from the last day the notice could be published (anniversary + 14), not from the day it was published, and the row called the printed date "safe". An owner who published early saw a "latest payment" date up to 14 days too late. New `--published YYYY-MM-DD` counts the window from the real publication date (Construction Act s. 26(4), text read at ontario.ca 2026-12-18). Without it, the two window rows are labelled "if the notice is published on <date>", are no longer hard deadlines, and tell you to rerun with `--published`. A publication date after the 14-day deadline is flagged; one before the anniversary exits `2`.
