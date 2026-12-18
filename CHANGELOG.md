@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Ontario `on-annual`: the payment window was counted from the last day the notice could be published (anniversary + 14), not from the day it was published, and the row called the printed date "safe". An owner who published early saw a "latest payment" date up to 14 days too late. New `--published YYYY-MM-DD` counts the window from the real publication date (Construction Act s. 26(4), text read at ontario.ca 2026-12-18). Without it, the two window rows are labelled "if the notice is published on <date>", are no longer hard deadlines, and tell you to rerun with `--published`. A publication date after the 14-day deadline is flagged; one before the anniversary exits `2`.
+- `on-annual` no longer says it is only for contracts entered into on or after 2026-01-01. It now prints the Act's own rule: a contract entered into earlier is covered from its second anniversary after 2026-01-01 (s. 87.4(4)), and a prescribed owner may fix a different annual date (s. 26(10)-(11)).
+- Manitoba `mb-lien`: the date to enter is the day the certificate of substantial performance was given to the owner (s. 43(6), s. 24(1)(a)), not the day the work was substantially performed. Entering the earlier date gave a release date that was too early. The help, the row text and the README now say which date; the day counts are unchanged.
+- Manitoba holdback row is now labelled "7.5% holdback retained through (release from the next day)". The old label "earliest 7.5% holdback release" sat on day 60, and the holdback is payable after the 60 days expire (s. 27(3)). The printed date is unchanged; its calendar event ID changes once.
+- The Thanksgiving caution now also appears on a release row that follows an extendable lien date (it was missing on the Manitoba holdback row).
+- No row calls a date "safe" any more. The Ontario holdback payment row says it is counted from one event only and that a lien with a later clock moves it.
+- `--due-within` named nothing when every date in the schedule had already passed and printed "nothing due". It now starts with a line listing the dates that already passed.
+
+### Changed
+- `on_annual_holdback(anniversary, published=None)` in the Python API; the row labels carry the "if the notice is published on" suffix when `published` is not given, and calendar event IDs for those rows change with them.
+
 ## [0.2.1] - 2026-11-27
 
 ### Fixed

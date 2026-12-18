@@ -24,7 +24,7 @@ def test_to_ics_skips_dateless_rows_and_emits_valid_vevents():
 
 
 def test_to_ics_marks_soft_reminders_in_the_summary():
-    schedule = on_annual_holdback(dt.date(2026, 1, 1))
+    schedule = on_annual_holdback(dt.date(2026, 1, 1), published=dt.date(2026, 1, 15))
     text = to_ics(schedule)
     # "contractor passes down (from payment)" has date=None -> skipped entirely
     assert "contractor passes down" not in text

@@ -31,8 +31,12 @@ SK_APPLIES = (f"Saskatchewan prompt payment applies to contracts entered into on
               f"{SK_PROMPT_PAYMENT_START} (Builders' Lien Act s. 105.1(3)) and their subcontracts.")
 MB_APPLIES = (f"Manitoba prompt payment applies to contracts entered into on or after "
               f"{MB_PROMPT_PAYMENT_START} (The Builders' Liens Act s. 80(1)).")
+ON_ANNUAL_APPLIES = ("Ontario annual holdback release: Construction Act s. 26(2)-(5), in force 2026-01-01. "
+                     "For a contract entered into before 2026-01-01, the first anniversary it applies to is "
+                     "the second one after 2026-01-01 (s. 87.4(4)). A prescribed owner may fix a different "
+                     "annual date (s. 26(10)-(11)): enter that date instead of the anniversary.")
 APPLIES = {"sk-invoice": SK_APPLIES, "sk-sub-payment": SK_APPLIES,
-           "mb-invoice": MB_APPLIES, "mb-sub-payment": MB_APPLIES}
+           "mb-invoice": MB_APPLIES, "mb-sub-payment": MB_APPLIES, "on-annual": ON_ANNUAL_APPLIES}
 _MONEY_RE = re.compile(r"^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$")
 MAX_DRAW = Decimal("999999999999999.99")
 
@@ -147,8 +151,11 @@ def _main(argv: list[str] | None) -> int:
     oni = sub.add_parser("on-invoice", help="Ontario: proper-invoice deficiency window (2026 rules)")
     oni.add_argument("received", type=_date)
 
-    ona = sub.add_parser("on-annual", help="Ontario: annual holdback release for >1yr contracts (2026 rules)")
-    ona.add_argument("anniversary", type=_date)
+    ona = sub.add_parser("on-annual", help="Ontario: annual holdback release (rules in force 2026-01-01)")
+    ona.add_argument("anniversary", type=_date, help="contract anniversary date, YYYY-MM-DD")
+    ona.add_argument("--published", type=_date, metavar="YYYY-MM-DD",
+                     help="the day the notice of annual release was published; the payment window "
+                          "counts from it. Without it the window assumes the last allowed day.")
 
     mbi = sub.add_parser("mb-invoice", help="Manitoba: proper invoice given to the owner")
     mbi.add_argument("given", type=_date)
@@ -156,8 +163,10 @@ def _main(argv: list[str] | None) -> int:
     mbp = sub.add_parser("mb-sub-payment", help="Manitoba: payment received, pass it down")
     mbp.add_argument("received", type=_date)
 
-    mbl = sub.add_parser("mb-lien", help="Manitoba: lien + 7.5%% holdback from substantial performance")
-    mbl.add_argument("substantial", type=_date)
+    mbl = sub.add_parser("mb-lien", help="Manitoba: lien + 7.5%% holdback from the certificate of substantial performance")
+    mbl.add_argument("substantial", type=_date,
+                     help="the day the certificate of substantial performance was given to the owner "
+                          "(or the day of completion or abandonment), YYYY-MM-DD")
 
     ski = sub.add_parser("sk-invoice", help="Saskatchewan: proper invoice received by the owner")
     ski.add_argument("received", type=_date)
@@ -201,13 +210,22 @@ def _main(argv: list[str] | None) -> int:
             print(f"  {name}: {url}")
         return 0
 
-    table = {
+    try:
+        table = _schedule(args)
+    except ValueError as e:
+        print(f"holdbackcalc: {e}", file=sys.stderr)
+        return 2
+    return _report(args, table)
+
+
+def _schedule(args):
+    return {
         "ab-invoice": lambda: ab_invoice(args.received),
         "ab-sub-payment": lambda: ab_sub_payment(args.owner_paid),
         "on-lien": lambda: on_lien(args.trigger),
         "on-holdback": lambda: on_holdback_release(args.trigger),
         "on-invoice": lambda: on_invoice_deficiency(args.received),
-        "on-annual": lambda: on_annual_holdback(args.anniversary),
+        "on-annual": lambda: on_annual_holdback(args.anniversary, args.published),
         "mb-invoice": lambda: mb_invoice(args.given),
         "mb-sub-payment": lambda: mb_sub_payment(args.received),
         "mb-lien": lambda: mb_lien(args.substantial),
@@ -216,12 +234,18 @@ def _main(argv: list[str] | None) -> int:
         "sk-sub-payment": lambda: sk_sub_payment(args.received),
     }[args.cmd]()
 
+
+def _report(args, table) -> int:
     rc = 0
     if args.due_within is not None:
         today = args.today or dt.date.today()
         last = today + dt.timedelta(days=args.due_within)
+        passed = [d for d in table if d.date and d.date < today]
         table = [d for d in table if d.date and today <= d.date <= last]
         rc = 1 if table else 0
+        if passed and not (args.ics or args.json):
+            print(f"{len(passed)} date(s) in this schedule already passed before {today.isoformat()}: "
+                  + "; ".join(f"{d.label} {d.date.isoformat()}" for d in passed) + "\n")
         if not table and not (args.ics or args.json):
             print(f"nothing due from {today.isoformat()} to {last.isoformat()}.")
             print("\nAdministrative reminders, not legal advice — verify anything that matters.")
@@ -229,7 +253,8 @@ def _main(argv: list[str] | None) -> int:
 
     if args.ics:
         from .ics import to_ics
-        anchor = next(v for k, v in vars(args).items() if k != "today" and isinstance(v, dt.date))
+        anchor = next(v for k, v in vars(args).items()
+                      if k not in ("today", "published") and isinstance(v, dt.date))
         text = to_ics(table, calendar_name=f"holdbackcalc {args.cmd}", cmd=args.cmd, anchor=anchor,
                       name=args.name or "", alarm_days=args.alarm_days or ())
         try:

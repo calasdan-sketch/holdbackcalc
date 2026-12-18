@@ -47,7 +47,7 @@ def _extend(province: str, schedule: List[Deadline]) -> List[Deadline]:
         nxt = H.next_business_day(province, d.date) if ((d.hard or d.follows_extendable) and d.date) else d.date
         if nxt != d.date:
             d = replace(d, extended_to=nxt, extension_basis=H.BASIS[province])
-        if d.hard and d.date and H.thanksgiving(d.date.year) in (d.date, d.extended_to):
+        if (d.hard or d.follows_extendable) and d.date and H.thanksgiving(d.date.year) in (d.date, d.extended_to):
             d = replace(d, basis=f"{d.basis} - {THANKSGIVING_CAUTION}")
         out.append(d)
     return out
@@ -89,7 +89,7 @@ def on_lien(last_supply: dt.date) -> List[Deadline]:
                  _d(preserve, R.ON_LIEN_PERFECT_DAYS),
                  f"{R.ON_LIEN_PERFECT_DAYS} days to commence the action, running from the last "
                  "day the lien could have been preserved; counted from the raw preservation "
-                 "date - if preservation was extended, the earlier date is the safe one", 150),
+                 "date - if preservation was extended, the printed date is the earlier of the two", 150),
     ])
 
 
@@ -103,8 +103,9 @@ def on_holdback_release(event: dt.date) -> List[Deadline]:
                  _d(event, R.ON_OWNER_PAYMENT_TOTAL_DAYS),
                  "s. 26(8) para 1: owner pays not later than 14 days after the liens have expired; "
                  "lien period (60) + owner has 14 days to pay after expiry — up to 74 days "
-                 "from the event with no preserved lien; counted from the raw dates; if this lands "
-                 "on a holiday the extension shown may apply, but paying by the printed date is safe", 74),
+                 "from the event with no preserved lien; counted from the raw dates and from this one "
+                 "event only - a lien with a later clock (s. 31) or an extended lien period moves it; "
+                 "if this lands on a holiday the extension shown may apply", 74),
         Deadline("contractor passes down (if paid on the due date)",
                  _d(_d(event, R.ON_OWNER_PAYMENT_TOTAL_DAYS), R.ON_PASS_DOWN_DAYS),
                  "14 days after receipt to pay downstream parties", 88, hard=False),
@@ -120,20 +121,40 @@ def on_invoice_deficiency(received: dt.date) -> List[Deadline]:
     ])
 
 
-def on_annual_holdback(anniversary: dt.date) -> List[Deadline]:
-    """Ontario 2026 (contracts entered on/after Jan 1, 2026): annual holdback release."""
-    notice = _d(anniversary, R.ON_ANNUAL_NOTICE_DAYS)
+def on_annual_holdback(anniversary: dt.date, published: Optional[dt.date] = None) -> List[Deadline]:
+    """Ontario annual holdback release (Construction Act s. 26(2)-(5), in force 2026-01-01).
+
+    The payment window counts from the day the notice was published (s. 26(4)). Without
+    ``published`` the window rows assume the last allowed day and say so; they are not deadlines.
+    """
+    notice_by = _d(anniversary, R.ON_ANNUAL_NOTICE_DAYS)
+    if published is not None and published < anniversary:
+        raise ValueError("the notice is published after the anniversary (s. 26(3)): "
+                         "--published must be on or after the anniversary date")
+    assumed = published is None
+    pub = notice_by if assumed else published
+    offset = (pub - anniversary).days
+    suffix = f" (if the notice is published on {pub.isoformat()})" if assumed else ""
+    counted = (f"counted from {pub.isoformat()}, the last day the notice may be published; an earlier "
+               "publication makes this date earlier - rerun with --published DATE" if assumed
+               else "counted from the publication date you gave")
+    notice_basis = "s. 26(3): notice not later than 14 days after the anniversary"
+    if not assumed and published > notice_by:
+        notice_basis += " - the publication date you gave is after this deadline"
     return _extend("ON", [
-        Deadline("publish annual-release notice by", notice,
-                 "notice within 14 days of each contract anniversary", 14),
-        Deadline("earliest payment of accrued holdback", _d(notice, R.ON_ANNUAL_PAYMENT_MIN_DAYS),
-                 "no earlier than 60 days after publication", 74, hard=False),
-        Deadline("latest payment of accrued holdback", _d(notice, R.ON_ANNUAL_PAYMENT_MAX_DAYS),
-                 "no later than 74 days after publication, provided no lien is preserved; counted "
-                 "from the raw publication date; if this lands on a holiday the extension shown "
-                 "may apply, but paying by the printed date is safe", 88),
+        Deadline("publish annual-release notice by", notice_by, notice_basis, 14),
+        Deadline("earliest payment of accrued holdback" + suffix,
+                 _d(pub, R.ON_ANNUAL_PAYMENT_MIN_DAYS),
+                 f"s. 26(4): at least 60 days after the notice is published; {counted}",
+                 offset + R.ON_ANNUAL_PAYMENT_MIN_DAYS, hard=False),
+        Deadline("latest payment of accrued holdback" + suffix,
+                 _d(pub, R.ON_ANNUAL_PAYMENT_MAX_DAYS),
+                 "s. 26(4): not later than 74 days after the notice is published, unless a lien "
+                 f"has been preserved or perfected; {counted}; if this lands on a holiday the "
+                 "extension shown may apply",
+                 offset + R.ON_ANNUAL_PAYMENT_MAX_DAYS, hard=not assumed, follows_extendable=assumed),
         Deadline("contractor passes down (from payment)", None,
-                 "14 days after receipt — add to whichever payment date applies", 0, hard=False),
+                 "s. 26(5): 14 days after receipt — add to whichever payment date applies", 0, hard=False),
     ])
 
 
@@ -165,14 +186,19 @@ def mb_sub_payment(received: dt.date) -> List[Deadline]:
 
 
 def mb_lien(substantial: dt.date) -> List[Deadline]:
-    """Manitoba: substantial performance (or completion/abandonment) of the contract."""
+    """Manitoba: the day the certificate of substantial performance was given to the owner
+    (s. 43(6), s. 24(1)(a)), or the day of completion or abandonment."""
     return _extend("MB", [
         Deadline("register lien by", _d(substantial, R.MB_LIEN_REGISTER_DAYS),
-                 "s. 43: within 60 days after substantial performance or abandonment "
+                 "s. 43: within 60 days after substantial performance or abandonment; s. 43(6): "
+                 "substantial performance here means the date the certificate of substantial "
+                 "performance was given to the owner "
                  "(earlier if your own sub-contract/supply ended first)", 60),
-        Deadline("earliest 7.5% holdback release", _d(substantial, R.MB_HOLDBACK_RETAIN_DAYS),
-                 "s. 24(1): holdback retained at least 60 days after substantial "
-                 "performance, completion or abandonment. A lien can still be registered on "
+        Deadline("7.5% holdback retained through (release from the next day)",
+                 _d(substantial, R.MB_HOLDBACK_RETAIN_DAYS),
+                 "s. 24(1): holdback retained at least 60 days after the certificate of substantial "
+                 "performance is given, or after completion or abandonment; s. 27(3): payable after "
+                 "those 60 days expire. A lien can still be registered on "
                  f"the printed date - {REL}", 60, hard=False, follows_extendable=True),
         Deadline("registered lien lapses", None,
                  "s. 49(2): 2 years after registration unless an action is started and a "
