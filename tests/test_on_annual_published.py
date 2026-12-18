@@ -56,3 +56,29 @@ def test_cli_published_flag_and_banner(capsys):
     out = capsys.readouterr().out
     assert "2026-08-16" in out and "2026-08-28" not in out
     assert "s. 87.4(4)" in out
+
+
+def test_thanksgiving_caution_on_the_manitoba_holdback_row():
+    from holdbackcalc.calc import mb_lien
+    rows = mb_lien(D(2026, 8, 13))                   # day 60 is 2026-10-12, the second Monday of October
+    assert rows[1].date == D(2026, 10, 12)
+    assert "Thanksgiving" in rows[0].basis and "Thanksgiving" in rows[1].basis
+
+
+def test_manitoba_rows_name_the_certificate_date():
+    from holdbackcalc.calc import mb_lien
+    rows = mb_lien(D(2026, 1, 1))
+    assert "certificate of substantial performance" in rows[0].basis
+    assert "release from the next day" in rows[1].label and rows[1].date == D(2026, 3, 2)
+
+
+def test_no_schedule_calls_a_date_safe():
+    from holdbackcalc.calc import on_holdback_release, on_lien
+    for rows in (on_lien(D(2026, 3, 1)), on_holdback_release(D(2026, 3, 1))):
+        assert all("safe" not in r.basis for r in rows)
+
+
+def test_due_within_names_dates_that_already_passed(capsys):
+    assert main(["--today", "2026-12-18", "--due-within", "7", "mb-invoice", "2026-11-03"]) == 0
+    out = capsys.readouterr().out
+    assert "4 date(s) in this schedule already passed" in out and "nothing due" in out

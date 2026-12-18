@@ -163,8 +163,10 @@ def _main(argv: list[str] | None) -> int:
     mbp = sub.add_parser("mb-sub-payment", help="Manitoba: payment received, pass it down")
     mbp.add_argument("received", type=_date)
 
-    mbl = sub.add_parser("mb-lien", help="Manitoba: lien + 7.5%% holdback from substantial performance")
-    mbl.add_argument("substantial", type=_date)
+    mbl = sub.add_parser("mb-lien", help="Manitoba: lien + 7.5%% holdback from the certificate of substantial performance")
+    mbl.add_argument("substantial", type=_date,
+                     help="the day the certificate of substantial performance was given to the owner "
+                          "(or the day of completion or abandonment), YYYY-MM-DD")
 
     ski = sub.add_parser("sk-invoice", help="Saskatchewan: proper invoice received by the owner")
     ski.add_argument("received", type=_date)
@@ -238,8 +240,12 @@ def _report(args, table) -> int:
     if args.due_within is not None:
         today = args.today or dt.date.today()
         last = today + dt.timedelta(days=args.due_within)
+        passed = [d for d in table if d.date and d.date < today]
         table = [d for d in table if d.date and today <= d.date <= last]
         rc = 1 if table else 0
+        if passed and not (args.ics or args.json):
+            print(f"{len(passed)} date(s) in this schedule already passed before {today.isoformat()}: "
+                  + "; ".join(f"{d.label} {d.date.isoformat()}" for d in passed) + "\n")
         if not table and not (args.ics or args.json):
             print(f"nothing due from {today.isoformat()} to {last.isoformat()}.")
             print("\nAdministrative reminders, not legal advice — verify anything that matters.")

@@ -71,7 +71,7 @@ Prompt payment applies to contracts entered into on or after **April 1, 2025** (
 ```bash
 holdbackcalc mb-invoice 2026-01-01        # proper invoice given to the owner
 holdbackcalc mb-sub-payment 2026-03-02    # payment received - pass it down within 7 days
-holdbackcalc mb-lien 2026-01-01           # substantial performance - lien + 7.5% holdback
+holdbackcalc mb-lien 2026-01-01           # day the certificate of substantial performance was given - lien + 7.5% holdback
 ```
 
 | Deadline | Rule |
@@ -81,8 +81,8 @@ holdbackcalc mb-lien 2026-01-01           # substantial performance - lien + 7.5
 | contractor pays subs in full if owner short-pays: **invoice + 35 days** | s. 93(1) |
 | sub pays sub-subs in full if contractor short-pays: **invoice + 42 days** | s. 98(1) |
 | pass down a payment received: **receipt + 7 days** | s. 92(1), 97(1) |
-| register lien: **substantial performance + 60 days** | s. 43 |
-| 7.5% holdback retained at least **60 days** after substantial performance, completion or abandonment (earliest) | s. 24(1) |
+| register lien: **60 days after the certificate of substantial performance is given to the owner** | s. 43, s. 43(6) |
+| 7.5% holdback retained at least **60 days** after the certificate of substantial performance is given, or after completion or abandonment; payable after those 60 days | s. 24(1), s. 27(3) |
 | registered lien lapses **2 years** after registration unless an action is started and a pending litigation order registered (no date printed — depends on your registration date) | s. 49(2) |
 
 ## Ontario
@@ -193,7 +193,7 @@ Each dated row becomes an all-day event whose description gives the rule and the
 
 ## Due-soon alerts (cron)
 
-`--due-within N` keeps only the deadlines dated from today to today + N days and exits `1` if there are any, `0` if not, so a scheduled job can alert you (no server needed):
+`--due-within N` keeps only the deadlines dated from today to today + N days and exits `1` if there are any, `0` if not, so a scheduled job can alert you (no server needed). Dates that passed before today are not counted as due: the text output names them in a first line, and the exit code does not count them.
 
 ```bash
 holdbackcalc --due-within 7 mb-invoice 2026-01-01          # exit 1 if anything is due in the next 7 days
@@ -277,7 +277,7 @@ These were checked against official text in October 2026 and **could not be conf
 - All offsets are **calendar days** from the anchor date you pass in. The deadline column is always the raw statutory date; it is never moved.
 - Manitoba clocks run from when the invoice is **given**. Deemed service by mail is not encoded - check the Act. Pass the date it was actually given.
 - Release dates (MB 7.5% holdback "earliest release", BC "holdback period ends", ON "lien period expires") are the last day a lien can still be registered or preserved, so release no earlier than the following day. If the printed MB or ON date falls on a holiday, the row also shows an "extended to" date and release is no earlier than the day after that. BC holiday extension is not computed: check it yourself.
-- Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the earlier date shown is the safe one. The ON holdback and annual-holdback payment dates are likewise counted from raw dates; if one lands on a holiday the extension shown may apply. `on-annual` counts its payment window from the `--published` date; without that flag the two window rows assume the last day the notice may be published, say so in their label, and are not deadlines.
+- Ontario "perfect lien by" is counted from the raw preservation date; if preservation was extended, the date shown is the earlier of the two. The ON holdback and annual-holdback payment dates are likewise counted from raw dates; if one lands on a holiday the extension shown may apply. `on-annual` counts its payment window from the `--published` date; without that flag the two window rows assume the last day the notice may be published, say so in their label, and are not deadlines.
 - Manitoba `mb-invoice` and `mb-sub-payment` print a banner (`applies` in `--json`) that prompt payment covers contracts entered into on or after April 1, 2025.
 - Deadlines that depend on a later event (e.g. pass-down timing) print as reminders with no date unless you supply the trigger.
 - Pair with `clearancewatch` for the coverage side of job compliance.

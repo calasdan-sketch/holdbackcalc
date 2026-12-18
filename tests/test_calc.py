@@ -90,7 +90,7 @@ def test_mb_sub_payment_and_lien():
     assert mb_sub_payment(D(2026, 3, 2))[0].date == D(2026, 3, 9)  # +7
     table = mb_lien(D(2026, 1, 1))
     assert by_label(table, "register lien by").date == D(2026, 3, 2)  # +60
-    assert by_label(table, "earliest 7.5% holdback release").hard is False
+    assert by_label(table, "7.5% holdback retained through (release from the next day)").hard is False
     assert by_label(table, "registered lien lapses").date is None  # depends on registration date
 
 
@@ -98,7 +98,7 @@ def test_mb_lien_holdback_date_and_constants():
     from holdbackcalc.calc import mb_lien
     from holdbackcalc import rules as R
     table = mb_lien(D(2026, 1, 1))
-    assert by_label(table, "earliest 7.5% holdback release").date == D(2026, 3, 2)  # +60
+    assert by_label(table, "7.5% holdback retained through (release from the next day)").date == D(2026, 3, 2)  # +60
     # constants pinned to the Act text (s. 24(1), 43, 90, 92, 93, 98) - change only with a source
     assert (R.MB_HOLDBACK_RATE, R.MB_LIEN_REGISTER_DAYS, R.MB_HOLDBACK_RETAIN_DAYS) == (0.075, 60, 60)
     assert (R.MB_NON_PAYMENT_NOTICE_DAYS, R.MB_INVOICE_PAYMENT_DAYS, R.MB_SUB_PAYMENT_DAYS,
